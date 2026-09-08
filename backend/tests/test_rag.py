@@ -1,17 +1,12 @@
 """
-<<<<<<< HEAD
-test_rag_groq.py — End-to-end RAG pipeline test (backend/tests/test_rag_groq.py)
-
-This mirrors test_rag.py but tests what the app ACTUALLY uses in pipeline.py:
-Groq (via GROQ_API_KEY in .env) instead of a local Ollama server, and it loads
-your EXISTING vectorstore instead of requiring a fresh ingest.py run.
-
-Run from the backend/ directory: python tests/test_rag_groq.py
-=======
 test_rag.py — End-to-end RAG pipeline test (backend/tests/test_rag.py)
-Tests every component in sequence and prints a clear PASS/FAIL report.
+
+Tests what the app ACTUALLY uses in pipeline.py (Ollama, hybrid search,
+cross-encoder reranking) against the EXISTING vectorstore rather than
+requiring a fresh ingest.py run, and exercises the real pipeline.stream_answer()
+code path so this test can't silently drift out of sync with the app.
+
 Run from the backend/ directory: python tests/test_rag.py
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
 """
 
 import os
@@ -22,7 +17,6 @@ import traceback
 
 os.environ["PYTHONIOENCODING"] = "utf-8"  # prevent Windows emoji encoding errors
 
-<<<<<<< HEAD
 # Make sure `app` (the backend package one level up from this tests/ folder)
 # is importable no matter where this script is run from.
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -30,18 +24,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from dotenv import load_dotenv
 _backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 load_dotenv(os.path.join(_backend_dir, ".env"))
-=======
-from dotenv import load_dotenv
-load_dotenv()
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
 
 PASS = "[PASS]"
 FAIL = "[FAIL]"
 INFO = "[INFO]"
-<<<<<<< HEAD
-=======
-WARN = "[WARN]"
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
 
 results = []
 
@@ -59,114 +45,65 @@ def check(name, fn):
         return False
 
 print("=" * 60)
-<<<<<<< HEAD
-print("  RAG PIPELINE — END-TO-END TEST (Groq)")
-=======
-print("  RAG PIPELINE — END-TO-END TEST")
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
+print("  RAG PIPELINE — END-TO-END TEST (Ollama)")
 print("=" * 60)
 
 # ─────────────────────────────────────────
 # 1. IMPORTS
 # ─────────────────────────────────────────
-<<<<<<< HEAD
 print(f"\n{INFO} [1/6] Import checks...")
 
 check("rank_bm25",             lambda: __import__("rank_bm25"))
 check("sentence_transformers", lambda: __import__("sentence_transformers"))
 check("langchain_chroma",      lambda: __import__("langchain_chroma"))
 check("langchain_huggingface", lambda: __import__("langchain_huggingface"))
-check("langchain_groq",        lambda: __import__("langchain_groq"))
+check("langchain_ollama",      lambda: __import__("langchain_ollama"))
 check("chromadb",              lambda: __import__("chromadb"))
-
-# ─────────────────────────────────────────
-# 2. GROQ API CONNECTIVITY
-# ─────────────────────────────────────────
-print(f"\n{INFO} [2/6] Groq API connectivity...")
-
-from app.config import GROQ_API_KEY, MODEL_NAME, VECTORSTORE_DIR, EMBED_MODEL, RERANK_MODEL
-
-def check_groq_key_present():
-    if not GROQ_API_KEY:
-        raise Exception("GROQ_API_KEY is empty — set it in backend/.env")
-    return f"Key present (starts with '{GROQ_API_KEY[:6]}...')"
-
-def check_groq_inference():
-    from langchain_groq import ChatGroq
-    llm = ChatGroq(model=MODEL_NAME, api_key=GROQ_API_KEY)
-    t0 = time.time()
-    resp = llm.invoke("What is 2+2? Reply with just the number.")
-    elapsed = time.time() - t0
-    text = resp.content if hasattr(resp, "content") else str(resp)
-    if not text.strip():
-        raise Exception("Empty response from Groq")
-    return f"Model={MODEL_NAME} — Response: '{text.strip()[:60]}' in {elapsed:.1f}s"
-
-check("GROQ_API_KEY present", check_groq_key_present)
-check(f"Groq inference ({MODEL_NAME})", check_groq_inference)
-=======
-print(f"\n{INFO} [1/7] Import checks...")
-
-check("rank_bm25",           lambda: __import__("rank_bm25"))
-check("sentence_transformers", lambda: __import__("sentence_transformers"))
-check("langchain_community",  lambda: __import__("langchain_community"))
-check("langchain_huggingface", lambda: __import__("langchain_huggingface"))
-check("chromadb",             lambda: __import__("chromadb"))
-check("ragas",                lambda: __import__("ragas"))
 
 # ─────────────────────────────────────────
 # 2. OLLAMA CONNECTIVITY
 # ─────────────────────────────────────────
-print(f"\n{INFO} [2/7] Ollama connectivity...")
+print(f"\n{INFO} [2/6] Ollama connectivity...")
+
+from app.config import MODEL_NAME, OLLAMA_BASE, VECTORSTORE_DIR, EMBED_MODEL, RERANK_MODEL
 
 import urllib.request, json
 
 def check_ollama():
-    r = urllib.request.urlopen("http://localhost:11434/api/tags", timeout=5)
+    r = urllib.request.urlopen(f"{OLLAMA_BASE}/api/tags", timeout=5)
     data = json.loads(r.read())
     models = [m["name"] for m in data.get("models", [])]
     if not models:
         raise Exception("No models found in Ollama")
     return f"Models available: {', '.join(models)}"
 
-def check_phi3_inference():
-    from langchain_community.llms import Ollama
-    llm = Ollama(model="phi3")
+def check_model_inference():
+    from langchain_ollama import OllamaLLM
+    llm = OllamaLLM(model=MODEL_NAME, base_url=OLLAMA_BASE)
     t0 = time.time()
     resp = llm.invoke("What is 2+2? Reply with just the number.")
     elapsed = time.time() - t0
     if not resp.strip():
-        raise Exception("Empty response from phi3")
+        raise Exception(f"Empty response from {MODEL_NAME}")
     return f"Response: '{resp.strip()[:60]}' in {elapsed:.1f}s"
 
 check("Ollama server reachable", check_ollama)
-check("phi3 inference (LLM call)", check_phi3_inference)
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
+check(f"{MODEL_NAME} inference (LLM call)", check_model_inference)
 
 # ─────────────────────────────────────────
 # 3. EMBEDDING MODEL
 # ─────────────────────────────────────────
-<<<<<<< HEAD
 print(f"\n{INFO} [3/6] Embedding model...")
 
 from langchain_huggingface import HuggingFaceEmbeddings
 
 def check_embeddings():
     emb = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
-=======
-print(f"\n{INFO} [3/7] Embedding model...")
-
-from langchain_community.embeddings import SentenceTransformerEmbeddings
-
-def check_embeddings():
-    emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
     vecs = emb.embed_documents(["machine learning", "deep learning"])
     if len(vecs) != 2 or len(vecs[0]) == 0:
         raise Exception(f"Unexpected embedding output: {len(vecs)} vectors")
     return f"Dim={len(vecs[0])}, 2 vectors OK"
 
-<<<<<<< HEAD
 check("HuggingFace embed_documents", check_embeddings)
 
 # ─────────────────────────────────────────
@@ -195,34 +132,6 @@ def check_vectorstore_load():
 
 def check_vectorstore_query():
     emb = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
-=======
-check("SentenceTransformer embed_documents", check_embeddings)
-
-# ─────────────────────────────────────────
-# 4. VECTORSTORE
-# ─────────────────────────────────────────
-print(f"\n{INFO} [4/7] Vectorstore...")
-
-from langchain_community.vectorstores import Chroma
-
-VECTORSTORE_DIR = "vectorstore"
-
-def check_vectorstore_exists():
-    if not os.path.exists(VECTORSTORE_DIR) or not os.listdir(VECTORSTORE_DIR):
-        raise Exception(f"Vectorstore not found at '{VECTORSTORE_DIR}'. Run ingest.py first.")
-    return f"Found at '{VECTORSTORE_DIR}'"
-
-def check_vectorstore_load():
-    emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
-    db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=emb)
-    count = db._collection.count()
-    if count == 0:
-        raise Exception("Vectorstore is empty — run ingest.py first")
-    return f"{count} chunks in store"
-
-def check_vectorstore_query():
-    emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
     db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=emb)
     docs = db.similarity_search("what is machine learning", k=3)
     if not docs:
@@ -231,7 +140,6 @@ def check_vectorstore_query():
     return f"{len(docs)} results, top: '{top}...'"
 
 check("Vectorstore directory exists", check_vectorstore_exists)
-<<<<<<< HEAD
 check("Vectorstore loads OK",         check_vectorstore_load)
 check("Vectorstore similarity_search", check_vectorstore_query)
 
@@ -245,20 +153,6 @@ from sentence_transformers import CrossEncoder
 
 def check_bm25():
     emb = HuggingFaceEmbeddings(model_name=EMBED_MODEL)
-=======
-check("Vectorstore loads OK", check_vectorstore_load)
-check("Vectorstore similarity_search", check_vectorstore_query)
-
-# ─────────────────────────────────────────
-# 5. BM25 RETRIEVAL
-# ─────────────────────────────────────────
-print(f"\n{INFO} [5/7] BM25 keyword retrieval...")
-
-from rank_bm25 import BM25Okapi
-
-def check_bm25():
-    emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
     db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=emb)
     stored = db.get()
     texts = stored.get("documents", [])
@@ -271,33 +165,18 @@ def check_bm25():
     top_scores = [round(scores[i], 3) for i in top_idx]
     return f"Index size={len(texts)}, top BM25 scores={top_scores}"
 
-<<<<<<< HEAD
 def check_reranker():
     reranker = CrossEncoder(RERANK_MODEL)
-=======
-check("BM25 index build + query", check_bm25)
-
-# ─────────────────────────────────────────
-# 6. CROSS-ENCODER RERANKER
-# ─────────────────────────────────────────
-print(f"\n{INFO} [6/7] Cross-encoder reranker...")
-
-from sentence_transformers import CrossEncoder
-
-def check_reranker():
-    reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
     pairs = [
         ("what is machine learning", "Machine learning is a subset of AI."),
         ("what is machine learning", "The sky is blue on a sunny day."),
     ]
     scores = reranker.predict(pairs)
     if scores[0] <= scores[1]:
-<<<<<<< HEAD
         raise Exception(f"Reranker failed: relevant ({scores[0]:.3f}) <= irrelevant ({scores[1]:.3f})")
     return f"Relevant score={scores[0]:.3f} > Irrelevant score={scores[1]:.3f} — reranking correct"
 
-check("BM25 index build + query",           check_bm25)
+check("BM25 index build + query",            check_bm25)
 check("CrossEncoder predict + ranking order", check_reranker)
 
 # ─────────────────────────────────────────
@@ -338,76 +217,6 @@ def check_full_rag():
     return f"Answer ({elapsed:.1f}s): '{preview}...'"
 
 check("Full RAG pipeline (pipeline.stream_answer)", check_full_rag)
-=======
-        raise Exception(f"Reranker failed: relevant doc score ({scores[0]:.3f}) <= irrelevant ({scores[1]:.3f})")
-    return f"Relevant score={scores[0]:.3f} > Irrelevant score={scores[1]:.3f} — reranking correct"
-
-check("CrossEncoder predict + ranking order", check_reranker)
-
-# ─────────────────────────────────────────
-# 7. FULL END-TO-END RAG QUERY
-# ─────────────────────────────────────────
-print(f"\n{INFO} [7/7] Full end-to-end RAG query...")
-
-from langchain_community.llms import Ollama
-
-def check_full_rag():
-    query = "What is machine learning?"
-
-    # Embed + retrieve
-    emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
-    db  = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=emb)
-    vector_docs = db.similarity_search(query, k=4)
-
-    # BM25
-    stored    = db.get()
-    texts     = stored["documents"]
-    metas     = stored.get("metadatas") or [{}] * len(texts)
-    tokenized = [re.findall(r"\w+", t.lower()) for t in texts]
-    bm25      = BM25Okapi(tokenized)
-    scores    = bm25.get_scores(re.findall(r"\w+", query.lower()))
-    top_idx   = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:4]
-
-    from langchain_core.documents import Document as LCDoc
-    keyword_docs = [LCDoc(page_content=texts[i], metadata=metas[i]) for i in top_idx]
-
-    # Merge + deduplicate
-    seen, combined = set(), []
-    for doc in (vector_docs + keyword_docs):
-        if doc.page_content not in seen:
-            combined.append(doc); seen.add(doc.page_content)
-    combined = combined[:4]
-
-    # Rerank
-    reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
-    pairs    = [(query, d.page_content) for d in combined]
-    rscores  = reranker.predict(pairs)
-    ranked   = [doc for _, doc in sorted(zip(rscores, combined), key=lambda x: x[0], reverse=True)]
-
-    context  = "\n\n".join(d.page_content for d in ranked)
-
-    prompt = f"""You are a document assistant. Answer ONLY using the context below.
-If the answer is not in the context, say "I cannot find the answer in the provided documents."
-
-Context:
-{context}
-
-Question: {query}
-Answer:"""
-
-    llm    = Ollama(model="phi3")
-    t0     = time.time()
-    answer = llm.invoke(prompt)
-    elapsed = time.time() - t0
-
-    if not answer or len(answer.strip()) < 10:
-        raise Exception(f"Answer too short or empty: '{answer}'")
-
-    preview = answer.strip()[:200].replace("\n", " ")
-    return f"Answer ({elapsed:.1f}s): '{preview}...'"
-
-check("Full RAG pipeline (retrieve+rerank+LLM)", check_full_rag)
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
 
 # ─────────────────────────────────────────
 # SUMMARY
@@ -434,8 +243,4 @@ if failed:
     sys.exit(1)
 else:
     print("\n  STATUS: ALL TESTS PASSED - RAG PIPELINE READY FOR PRODUCTION")
-<<<<<<< HEAD
     sys.exit(0)
-=======
-    sys.exit(0)
->>>>>>> 4218456db65b5d66eb915e93a076f44adecf548f
