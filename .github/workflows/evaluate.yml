@@ -1,25 +1,42 @@
-name: RAG Quality Evaluation
+name: Tests
 
-# Run this workflow whenever code is pushed or a PR is opened against main
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:   # "Run workflow" button on the Actions tab
 
 jobs:
-  evaluate:
+  unit-tests:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest httpx
+      - name: Run tests (no API keys or models needed)
+        working-directory: backend
+        env:
+          LANGCHAIN_TRACING_V2: "false"
+        run: python -m pytest tests --ignore=tests/test_rag.py -q
 
+  # Uses Groq's limited daily quota, so it only runs when started by hand.
+  # It scores fixed example answers: a check of the judge, not of the app.
+  ragas-judge-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Install evaluation dependencies
         working-directory: backend
         run: |
@@ -27,8 +44,7 @@ jobs:
           pip install "ragas==0.3.9" "langchain-community==0.3.27" \
                       datasets langchain-groq langchain-huggingface \
                       sentence-transformers python-dotenv
-
-      - name: Run RAGAS evaluation
+      - name: Run RAGAS on static examples
         working-directory: backend
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
