@@ -190,6 +190,7 @@ eval_run_config = RunConfig(
     max_wait=60,
     max_workers=2,
 )
+answer_relevancy.strictness = 1
 
 try:
     results = evaluate(

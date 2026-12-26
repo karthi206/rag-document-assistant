@@ -219,18 +219,31 @@ def hybrid_search(query: str, k: int = K_RETRIEVE_CANDIDATES) -> List[LCDoc]:
     if not tokenized_query or _bm25 is None:
         return vector_results[:k]
 
-    bm25_scores         = _bm25.get_scores(tokenized_query)
-    top_keyword_indices = sorted(range(len(bm25_scores)), key=lambda i: bm25_scores[i], reverse=True)[:k]
-    keyword_results     = [_splits[i] for i in top_keyword_indices if i < len(_splits)]
+    bm25_scores = _bm25.get_scores(tokenized_query)
+    # Only chunks that share at least one word with the query count as keyword hits.
+    matching = [
+        i for i in range(len(_splits))
+        if any(token in _bm25.doc_freqs[i] for token in tokenized_query)
+    ]
+    matching.sort(key=lambda i: bm25_scores[i], reverse=True)
+    keyword_results = [_splits[i] for i in matching[:k]]
 
-    combined = vector_results + keyword_results
-    seen, unique_docs = set(), []
-    for doc in combined:
-        if doc.page_content not in seen:
-            unique_docs.append(doc)
-            seen.add(doc.page_content)
+    return reciprocal_rank_fusion([vector_results, keyword_results])[:k]
 
-    return unique_docs[:k]
+
+def reciprocal_rank_fusion(result_lists: List[List[LCDoc]], c: int = 60) -> List[LCDoc]:
+    """
+    Merge ranked lists. Each chunk scores 1 / (c + rank) in every list it
+    appears in, so neither search can crowd out the other.
+    """
+    scores, docs = {}, {}
+    for results in result_lists:
+        for rank, doc in enumerate(results, start=1):
+            key = (doc.metadata.get("source"), doc.metadata.get("page"), doc.page_content)
+            docs.setdefault(key, doc)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (c + rank)
+
+    return [docs[key] for key in sorted(scores, key=scores.get, reverse=True)]
 
 
 # ─────────────────────────────────────────────────────────────────
