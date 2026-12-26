@@ -249,13 +249,19 @@ def reciprocal_rank_fusion(result_lists: List[List[LCDoc]], c: int = 60) -> List
 # ─────────────────────────────────────────────────────────────────
 # Re-ranking
 # ─────────────────────────────────────────────────────────────────
+def with_source(doc: LCDoc) -> str:
+    """Chunk text with its file name, which may be the only clue to its subject."""
+    name = os.path.splitext(doc.metadata.get("source", "document"))[0]
+    return f"[From: {name.replace('_', ' ')}]\n{doc.page_content}"
+
+
 @traceable(name="rerank", run_type="chain")
 def rerank(query: str, docs: List[LCDoc], top_k: int = K_RETRIEVE) -> List[Tuple[LCDoc, float]]:
     """Returns (doc, score) pairs, best first, so callers can check confidence."""
     if not docs:
         return []
     reranker = get_reranker()
-    pairs    = [(query, doc.page_content) for doc in docs]
+    pairs    = [(query, with_source(doc)) for doc in docs]
     scores   = reranker.predict(pairs)
     ranked   = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
     return ranked[:top_k]
@@ -307,7 +313,7 @@ async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGene
         yield "I cannot find the answer in the provided documents."
         return
 
-    context = "\n\n".join(doc.page_content for doc in docs)
+    context = "\n\n".join(with_source(doc) for doc in docs)
 
     recent_history = history[-(MAX_HISTORY_TURNS * 2):]
     history_text   = "".join(f"{r}: {m}\n" for r, m in recent_history)
