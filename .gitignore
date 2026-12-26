@@ -7,3 +7,5 @@ backend/vectorstore/
 frontend/node_modules/
 *.pyc
 backend/tests/documents/
+*.pdf
+*.zip
