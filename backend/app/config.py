@@ -43,6 +43,11 @@ K_RETRIEVE           = int(os.getenv("K_RETRIEVE",           "4"))
 # it down to K_RETRIEVE — gives the cross-encoder more to choose from.
 K_RETRIEVE_CANDIDATES = int(os.getenv("K_RETRIEVE_CANDIDATES", "15"))
 
+# ─── Request limits ───────────────────────────────────────────
+MAX_UPLOAD_MB   = int(os.getenv("MAX_UPLOAD_MB",   "10"))    # per file
+MAX_FILES       = int(os.getenv("MAX_FILES",       "5"))     # per upload
+MAX_QUERY_CHARS = int(os.getenv("MAX_QUERY_CHARS", "2000"))
+
 # ─── CORS ─────────────────────────────────────────────────────
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
 

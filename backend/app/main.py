@@ -18,10 +18,10 @@ from typing import List
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import app.pipeline as pipeline
-from app.config import CORS_ORIGINS
+from app.config import CORS_ORIGINS, MAX_FILES, MAX_QUERY_CHARS, MAX_UPLOAD_MB
 
 # ─────────────────────────────────────────────────────────────────
 # Logging
@@ -65,7 +65,7 @@ app.add_middleware(
 # Schema models
 # ─────────────────────────────────────────────────────────────────
 class ChatRequest(BaseModel):
-    query:   str
+    query:   str = Field(max_length=MAX_QUERY_CHARS)
     history: List[List[str]] = []  # [["user", "..."], ["assistant", "..."]]
 
 
@@ -104,22 +104,35 @@ async def upload_documents(files: List[UploadFile] = File(...)):
     """
     if not files:
         raise HTTPException(status_code=400, detail="No files provided.")
+    if len(files) > MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"Upload at most {MAX_FILES} files at a time.")
+
+    # Check every file before processing any of them.
+    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
+    pdfs = []
+    for uploaded in files:
+        if not uploaded.filename.lower().endswith(".pdf"):
+            continue
+        content = await uploaded.read(max_bytes + 1)  # never read more than the limit
+        if len(content) > max_bytes:
+            raise HTTPException(status_code=413,
+                                detail=f"{uploaded.filename} is larger than {MAX_UPLOAD_MB} MB.")
+        if b"%PDF-" not in content[:1024]:
+            raise HTTPException(status_code=400, detail=f"{uploaded.filename} is not a PDF file.")
+        pdfs.append((uploaded.filename, content))
 
     temp_pairs = []
     cleanup    = []
 
-    for uploaded in files:
-        if not uploaded.filename.lower().endswith(".pdf"):
-            continue
+    for filename, content in pdfs:
         try:
             tf = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
-            content = await uploaded.read()
             tf.write(content)
             tf.close()
-            temp_pairs.append((tf.name, uploaded.filename))
+            temp_pairs.append((tf.name, filename))
             cleanup.append(tf.name)
         except Exception as exc:
-            logger.error("Error saving upload %s: %s", uploaded.filename, exc)
+            logger.error("Error saving upload %s: %s", filename, exc)
 
     if not temp_pairs:
         raise HTTPException(status_code=400, detail="No valid PDF files found in the upload.")
