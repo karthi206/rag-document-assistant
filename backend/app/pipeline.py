@@ -16,6 +16,7 @@ just observability — check_regression.py's CI gate reads these traces
 metadata tagged below, so removing the tracing would silently break CI.
 """
 
+import hashlib
 import os
 import re
 import threading
@@ -137,65 +138,75 @@ def bootstrap() -> None:
 def ingest_documents(file_paths: List[Tuple[str, str]]) -> dict:
     """
     Ingest a list of (temp_file_path, original_filename) pairs.
+
+    Duplicates are detected by file content. A changed file with a name that
+    is already indexed replaces the old version.
     Returns summary dict with counts.
     """
     global _db, _bm25, _splits, _ingested_sources
 
-    all_docs = []
-    loaded   = []
-    skipped  = []
-    failed   = []
-
-    for temp_path, original_name in file_paths:
-        if original_name in _ingested_sources:
-            skipped.append(original_name)
-            continue
-        try:
-            loader = PyPDFLoader(temp_path)
-            docs   = loader.load()
-            if not docs:
-                failed.append(original_name)
-                continue
-            for doc in docs:
-                doc.metadata["source"] = original_name
-            all_docs.extend(docs)
-            loaded.append(original_name)
-        except Exception as exc:
-            logger.error("Failed to load %s: %s", original_name, exc)
-            failed.append(original_name)
-
-    if not all_docs:
-        return {"loaded": loaded, "skipped": skipped, "failed": failed, "chunks": 0}
-
-    splitter   = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
-    new_splits = splitter.split_documents(all_docs)
+    loaded, skipped, failed = [], [], []
+    new_splits, replaced = [], []
+    splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
 
     with _lock:
-        emb = get_embeddings()
+        known_hashes = {d.metadata.get("file_hash") for d in _splits}
+
+        for temp_path, original_name in file_paths:
+            try:
+                with open(temp_path, "rb") as f:
+                    file_hash = hashlib.sha256(f.read()).hexdigest()
+                # Same content as something indexed, or a repeat within this upload.
+                if file_hash in known_hashes or original_name in loaded:
+                    skipped.append(original_name)
+                    continue
+
+                docs = PyPDFLoader(temp_path).load()
+                for doc in docs:
+                    doc.metadata["source"]    = original_name
+                    doc.metadata["file_hash"] = file_hash
+                chunks = splitter.split_documents(docs)
+                if not chunks:  # no readable text, so keep any old version
+                    failed.append(original_name)
+                    continue
+            except Exception as exc:
+                logger.error("Failed to load %s: %s", original_name, exc)
+                failed.append(original_name)
+                continue
+
+            known_hashes.add(file_hash)
+            new_splits.extend(chunks)
+            loaded.append(original_name)
+            if original_name in _ingested_sources:
+                replaced.append(original_name)
+
+        if not new_splits:
+            return {"loaded": loaded, "skipped": skipped, "failed": failed, "chunks": 0}
+
         if _db is None:
-            if os.path.exists(VECTORSTORE_DIR) and os.listdir(VECTORSTORE_DIR):
-                _db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=emb)
-                _db.add_documents(new_splits)
-            else:
-                _db = Chroma.from_documents(new_splits, emb, persist_directory=VECTORSTORE_DIR)
-        else:
-            _db.add_documents(new_splits)
+            _db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=get_embeddings())
 
-        _splits.extend(new_splits)
-        chunk_texts = [doc.page_content for doc in _splits]
-        tokenized   = [re.findall(r"\w+", t.lower()) for t in chunk_texts]
-        _bm25       = BM25Okapi(tokenized)
+        old_ids = []
+        for name in replaced:
+            old_ids.extend(_db.get(where={"source": name})["ids"])
 
-        for name in loaded:
-            _ingested_sources.add(name)
+        # Add the new version before removing the old, so a failure loses nothing.
+        _db.add_documents(new_splits)
+        if old_ids:
+            _db.delete(ids=old_ids)
 
-    return {
-        "loaded":  loaded,
-        "skipped": skipped,
-        "failed":  failed,
-        "chunks":  len(new_splits),
-        "total_chunks": len(_splits),
-    }
+        _splits = [d for d in _splits if d.metadata.get("source") not in replaced] + new_splits
+        _bm25   = BM25Okapi([re.findall(r"\w+", d.page_content.lower()) for d in _splits])
+        _ingested_sources.update(loaded)
+
+        return {
+            "loaded":   loaded,
+            "skipped":  skipped,
+            "failed":   failed,
+            "replaced": replaced,
+            "chunks":   len(new_splits),
+            "total_chunks": len(_splits),
+        }
 
 
 # ─────────────────────────────────────────────────────────────────
