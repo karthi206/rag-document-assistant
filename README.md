@@ -1,382 +1,115 @@
 # RAG Document Assistant
 
-> A full-stack, locally-running **Retrieval-Augmented Generation (RAG)** system — ask questions about your own PDF documents using hybrid search, cross-encoder reranking, and a local LLM via Ollama. Runs 100% offline with no external API keys required.
+Ask questions about your own PDF files. Search and reranking run on your machine. Answers are written by a model on Groq's API by default, or by a local model through Ollama.
 
----
+**Privacy:** with Groq, your question, recent chat and the retrieved text from your documents are sent to Groq. Use Ollama for private documents.
 
-## Architecture Overview
+## How it works
 
-```
-┌─────────────────────────────┐        REST / Streaming HTTP
-│  React Frontend  (port 5173) │ ◄──────────────────────────────► ┌──────────────────────────────┐
-│  Vite · TailwindCSS          │                                   │  FastAPI Backend  (port 8000) │
-│  React 18 + lucide-react     │                                   │  uvicorn · python-multipart   │
-└─────────────────────────────┘                                   └──────────────┬───────────────┘
-                                                                                 │
-                                                          ┌──────────────────────▼───────────────────────┐
-                                                          │             RAG Pipeline                      │
-                                                          │  PDF Loader → Chunker → Embeddings            │
-                                                          │  Chroma VectorStore  +  BM25 Index            │
-                                                          │  Hybrid Search → CrossEncoder Rerank          │
-                                                          │  Ollama LLM (phi3) → Streaming Tokens         │
-                                                          └───────────────────────────────────────────────┘
-```
+1. **Ingest:** PDF text is split into 300-character chunks (50 overlap), embedded with `all-MiniLM-L6-v2` and stored in Chroma.
+2. **Search:** vector search and BM25 keyword search are merged with Reciprocal Rank Fusion.
+3. **Rerank:** a cross-encoder (`ms-marco-MiniLM-L-6-v2`) picks the best 4 chunks. Each carries its file name.
+4. **Refuse or answer:** if the best rerank score is too low, the app says it cannot find the answer. Otherwise the answer model streams one.
+5. **Cite:** the file and page of the retrieved chunks are shown under the answer. These are the sources searched, not a per-sentence proof.
 
----
+The backend is FastAPI. The frontend is a single page of plain HTML, CSS and JavaScript (`frontend/index.html`), served by Vite.
 
-## Features
+## Setup
 
-- **Hybrid Search** — Combines dense vector similarity (Chroma + `all-MiniLM-L6-v2`) with sparse keyword matching (BM25Okapi) for maximum recall.
-- **Cross-Encoder Reranking** — Retrieved candidates are rescored by `ms-marco-MiniLM-L-6-v2` for precision.
-- **Streaming LLM Responses** — Token-by-token streaming via Ollama (`phi3`) with a live blinking cursor in the UI.
-- **Source Attribution** — Every answer includes cited document & page references parsed from the `|||SOURCES|||` stream trailer.
-- **Conversational Memory** — Rolling multi-turn chat history (last 5 turns) sent with every query for context.
-- **Persistent Vectorstore** — Chroma DB is persisted to disk; previous documents survive server restarts.
-- **Bootstrap on Startup** — Server automatically reloads the Chroma DB and rebuilds the BM25 index from disk on every restart.
-- **Deduplication Guard** — Re-uploading the same filename is silently skipped, preventing duplicate chunks.
-- **Drag-and-Drop Upload** — Browser-native PDF drag-and-drop with real-time progress indicator (uploading → embedding → done).
-- **System Status Polling** — Frontend polls `/api/status` every 15 seconds for live Ollama health, chunk counts, and model info.
-- **Stop Generation** — Users can abort a streaming response mid-flight via the Stop button.
-- **Clear Controls** — Clear chat history or wipe the entire vectorstore from the sidebar.
-
----
-
-## Prerequisites
-
-| Requirement | Version | Notes |
-|---|---|---|
-| Python | 3.10 + | Python 3.14 works with warnings |
-| Node.js | 18 + | For the React/Vite frontend |
-| Ollama | Latest | Must be running locally |
-| `phi3` model | — | `ollama pull phi3` |
-
----
-
-## Quickstart
-
-### 1 — Start Ollama
-
-```powershell
-ollama serve
-```
-
-Pull the model if you haven't already:
-
-```powershell
-ollama pull phi3
-```
-
----
-
-### 2 — Start the FastAPI Backend
+You need Python 3.11 or newer, Node.js 18 or newer and a [Groq API key](https://console.groq.com/keys). Run these once:
 
 ```powershell
 cd backend
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
+copy .env.example .env
+python download_models.py
+
+cd ..\frontend
+npm install
+```
+
+Then put your key in `backend/.env` as `GROQ_API_KEY=`.
+
+To answer locally instead, install [Ollama](https://ollama.com), run `ollama pull phi3` and set `LLM_PROVIDER=ollama`.
+
+## Run
+
+Use two terminals:
+
+```powershell
+cd backend
+.venv\Scripts\activate
 python run.py
 ```
 
-API will be live at **http://localhost:8000**
-Swagger docs at **http://localhost:8000/docs**
-
----
-
-### 3 — Start the React Frontend
-
 ```powershell
 cd frontend
-npm install
 npm run dev
 ```
 
-App will be live at **http://localhost:5173**
+Open http://localhost:5173.
 
-> The Vite dev server automatically proxies all `/api/*` requests to the FastAPI backend on port 8000 — no CORS issues during development.
+## Features
 
----
+- Upload up to 5 PDFs at a time, 10 MB each
+- Duplicates detected by content; a changed file with the same name replaces the old one
+- Short chat history for follow-up wording
+- Clear chat, or delete all stored documents
+- `python ingest.py` adds everything in `backend/documents/` without the server (stop the server first)
 
-## API Reference
+## Tests
 
-| Method | Endpoint | Description |
+```powershell
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest tests --ignore=tests/test_rag.py
+```
+
+These need no models or keys and run in CI on every push. `python tests/test_rag.py` is a separate smoke script for the Ollama setup.
+
+## Benchmark
+
+`eval/benchmark.py` builds small invented PDFs, runs them through the real pipeline and compares retrieval methods. It has 26 development and 14 held-out questions, including ones with no answer.
+
+```powershell
+python eval/benchmark.py               # the app's model
+python eval/benchmark.py --llm ollama  # compare with a local model
+```
+
+### Results so far
+
+Answer model: Groq `openai/gpt-oss-20b`. The local `phi3` option has not been measured.
+
+| Questions | Correct |
+|---|---|
+| Development, before adding file names to chunks | 21/26 |
+| Development, after | 26/26 |
+| Held-out, after | 13/14 |
+
+Retrieval on held-out questions that have an answer (top 4):
+
+| Method | Recall | MRR |
 |---|---|---|
-| `GET` | `/api/status` | System health — Ollama state, active model, chunk count, config |
-| `GET` | `/api/documents` | List all ingested document filenames |
-| `POST` | `/api/upload` | Upload one or more PDF files for ingestion |
-| `POST` | `/api/chat` | Send a query + history; streams plain-text tokens |
-| `DELETE` | `/api/documents` | Wipe the entire vectorstore and reset pipeline state |
-| `GET` | `/docs` | Auto-generated Swagger UI (FastAPI built-in) |
+| Vector only | 1.00 | 0.83 |
+| BM25 only | 0.89 | 0.69 |
+| Fused | 1.00 | 0.86 |
+| Reranked | 1.00 | 0.94 |
 
-### Chat Request Schema
+On this set, reranking mainly improves the order of results. Fusion adds little over vector search alone. The documents are tiny and clean, so these numbers do not predict performance on real PDFs.
 
-```json
-POST /api/chat
-{
-  "query": "What is this document about?",
-  "history": [
-    ["user", "previous question"],
-    ["assistant", "previous answer"]
-  ]
-}
-```
+## Limitations
 
-### Upload Response Schema
+- Local, single-user use only. There is no login, so do not expose it to a network.
+- PDF text only. Scanned pages are not read.
+- Search uses only the latest question, so some follow-ups can miss.
+- All documents are deleted together, not one at a time.
+- `evaluate.py` scores hand-written example answers. It checks the Ragas judge, not this app.
 
-```json
-{
-  "loaded":       ["file1.pdf"],
-  "skipped":      [],
-  "failed":       [],
-  "chunks":       42,
-  "total_chunks": 182
-}
-```
+## Optional online tools
 
-### Chat Response
+Not needed to run the app. They send data to outside services, so do not use them with private documents.
 
-Plain-text streaming response. Sources are appended as a trailer at the very end of the stream:
-
-```
-...last token of the answer|||SOURCES|||filename.pdf — Page 3|||filename.pdf — Page 7
-```
-
----
-
-## Configuration
-
-Copy `.env.example` to `.env` inside the `backend/` directory and adjust as needed:
-
-```powershell
-cd backend
-copy .env.example .env
-```
-
-```env
-# Model settings
-MODEL_NAME=phi3
-EMBED_MODEL=all-MiniLM-L6-v2
-RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
-OLLAMA_BASE=http://localhost:11434
-
-# RAG hyper-parameters
-K_RETRIEVE=4
-CHUNK_SIZE=300
-CHUNK_OVERLAP=50
-MAX_HISTORY_TURNS=5
-
-# CORS (add frontend origins as comma-separated list)
-CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-
-# Paths (relative to backend/)
-VECTORSTORE_DIR=vectorstore
-DOCUMENTS_DIR=documents
-```
-
----
-
-## Project Structure
-
-```
-Rag-master/
-│
-├── README.md
-├── claude_info.md                # Project Q&A / info sheet
-├── documents/                    # Drop PDFs here for bulk ingestion (CLI)
-│   └── .gitkeep
-│
-├── vectorstore/                  # Persisted Chroma DB (auto-created at runtime)
-│
-├── backend/                      # FastAPI production backend
-│   ├── run.py                    # Dev server launcher — uvicorn on port 8000
-│   ├── ingest.py                 # Standalone CLI ingestion script (batch PDFs)
-│   ├── evaluate.py               # RAGAS evaluation harness (Faithfulness, Relevancy, Precision)
-│   ├── requirements.txt          # All Python dependencies
-│   ├── .env.example              # Environment variable template
-│   ├── .env                      # Your local config (not committed)
-│   ├── documents/                # Backend-side PDF storage
-│   ├── vectorstore/              # Backend-side persisted Chroma DB
-│   ├── tests/
-│   │   └── test_rag.py           # 7-step end-to-end pipeline test suite
-│   └── app/
-│       ├── __init__.py
-│       ├── config.py             # Centralised config (reads from .env)
-│       ├── main.py               # FastAPI app + all 5 route handlers
-│       └── pipeline.py           # RAG core — embed, ingest, hybrid search, rerank, stream
-│
-└── frontend/                     # React 18 + Vite + TailwindCSS frontend
-    ├── index.html                # Vite entry point (React app root)
-    ├── package.json              # Node dependencies: react, vite, tailwindcss, lucide-react
-    ├── vite.config.js            # Vite config — proxies /api/* → localhost:8000
-    ├── tailwind.config.js        # TailwindCSS config with custom design tokens
-    ├── postcss.config.js
-    ├── public/
-    │   └── favicon.svg
-    └── src/
-        ├── main.jsx              # ReactDOM root mount
-        ├── index.css             # Global styles — glassmorphism, animations, design tokens
-        ├── App.jsx               # Root layout — wires hooks to Sidebar + ChatFeed + ChatInput
-        ├── components/
-        │   ├── Sidebar.jsx       # Left panel: branding, status, upload, doc list, controls
-        │   ├── ChatFeed.jsx      # Scrollable message history + live streaming bubble
-        │   ├── ChatInput.jsx     # Auto-resizing textarea + Send / Stop buttons
-        │   ├── UploadCard.jsx    # Drag-and-drop PDF uploader with status states
-        │   ├── StatusBadge.jsx   # Ollama connection indicator (online / offline / loading)
-        │   └── SourceChips.jsx   # Attributed document source chips below assistant messages
-        └── hooks/
-            ├── useChat.js        # Chat state, streaming fetch, history, abort controller
-            ├── useDocuments.js   # Upload, fetch, and clear document state
-            └── useStatus.js      # Polls /api/status every 15 s
-```
-
----
-
-## Backend — Key Files
-
-### `backend/app/config.py`
-Centralised configuration loaded from environment variables / `.env`. Defines paths, model names, RAG hyperparameters, and CORS allowed origins. All values have sensible defaults — the app works out of the box without a `.env` file.
-
-### `backend/app/pipeline.py`
-The RAG engine. All models are singletons loaded lazily at first use and cached for the lifetime of the server process. Thread-safe via a module-level lock.
-
-| Function | Description |
-|---|---|
-| `bootstrap()` | Called at startup — loads persisted Chroma DB and rebuilds BM25 index from disk |
-| `ingest_documents()` | Loads PDFs → splits into chunks → embeds → stores in Chroma + rebuilds BM25 |
-| `hybrid_search()` | Runs vector retrieval (Chroma) + keyword retrieval (BM25), deduplicates results |
-| `rerank()` | Scores candidate docs with CrossEncoder, returns top-K by relevance |
-| `stream_answer()` | Async generator — builds prompt with history + context, streams tokens from Ollama, appends `\|\|\|SOURCES\|\|\|` marker |
-| `get_status()` | Pings Ollama `/api/tags`, returns full health + config dict |
-
-### `backend/app/main.py`
-FastAPI application with CORS middleware and lifespan-based startup bootstrap. Handles temp file creation/cleanup for uploads and wraps `pipeline.stream_answer()` in a `StreamingResponse`.
-
----
-
-## Frontend — Key Files
-
-### `frontend/src/App.jsx`
-Root React component. Composes `useStatus`, `useDocuments`, and `useChat` hooks and distributes state as props to `Sidebar`, `ChatFeed`, and `ChatInput`. Handles cross-cutting actions like clear-all (clears vectorstore + chat history + refreshes status).
-
-### `frontend/src/hooks/useChat.js`
-Manages conversation messages. On `sendMessage()`, opens a streaming fetch to `/api/chat`, accumulates tokens into `streamText`, then parses the final `|||SOURCES|||` trailer before committing the finished message to history. Supports `stopStreaming()` via an `AbortController`.
-
-### `frontend/src/hooks/useDocuments.js`
-Handles `uploadFiles()` (POST multipart to `/api/upload`), `fetchDocuments()` (GET `/api/documents`), and `clearDocuments()` (DELETE `/api/documents`). Tracks `uploadProgress` states: `uploading → processing → done | error`.
-
-### `frontend/src/hooks/useStatus.js`
-Polls `GET /api/status` every **15 seconds** and exposes Ollama health, active model name, chunk count, and pipeline config to the UI.
-
-### `frontend/src/index.css`
-Global stylesheet with full glassmorphism design system: animated gradient background, glass-card component, streaming cursor animation, source chip, drop zone, skeleton shimmer, badge variants, and custom scrollbar styling.
-
----
-
-## Vite Proxy
-
-The `vite.config.js` proxies all `/api/*` requests from the frontend dev server (port 5173) directly to the FastAPI backend (port 8000), eliminating CORS issues entirely during development:
-
-```js
-proxy: {
-  '/api': {
-    target: 'http://localhost:8000',
-    changeOrigin: true,
-    secure: false,
-  }
-}
-```
-
----
-
-## CLI Tools
-
-### Batch Ingestion (`backend/ingest.py`)
-
-Ingest all PDFs from the `documents/` folder directly from the command line — no server required:
-
-```powershell
-cd backend
-python ingest.py
-```
-
-Idempotent: if the vectorstore already exists, new chunks are added without rebuilding. Skips unreadable or empty files gracefully.
-
-### RAGAS Evaluation (`backend/evaluate.py`)
-
-Runs automated quality evaluation against a curated set of Q&A pairs using three RAGAS metrics:
-
-| Metric | What it measures |
-|---|---|
-| **Faithfulness** | Are the answers grounded in the retrieved context? |
-| **Answer Relevancy** | Is the answer relevant to the question asked? |
-| **Context Precision** | Are the retrieved chunks relevant to the question? |
-
-```powershell
-cd backend
-pip install ragas>=0.1.7 datasets
-python evaluate.py
-```
-
-Pass threshold is **0.7** per metric. Results are printed per-question and as aggregate averages.
-
----
-
-## Running Tests
-
-The test suite covers every pipeline component end-to-end:
-
-```powershell
-cd backend
-python tests/test_rag.py
-```
-
-**7 test stages:**
-
-| Stage | What's tested |
-|---|---|
-| 1 — Imports | All required packages importable |
-| 2 — Ollama | Server reachable + phi3 inference works |
-| 3 — Embeddings | `all-MiniLM-L6-v2` produces correct-dimension vectors |
-| 4 — Vectorstore | Chroma DB exists, loads, and returns similarity results |
-| 5 — BM25 | Index builds from stored chunks and scores queries correctly |
-| 6 — Reranker | CrossEncoder ranks relevant doc above irrelevant doc |
-| 7 — Full RAG | Complete retrieve → rerank → LLM pipeline returns a valid answer |
-
-> **Note:** Run `python ingest.py` at least once before running tests so the vectorstore exists.
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `Ollama offline` shown in header | Run `ollama serve` and confirm `phi3` is pulled with `ollama pull phi3` |
-| Backend won't start | Check Python ≥ 3.10 and install deps: `pip install -r backend/requirements.txt` |
-| Upload fails silently | Ensure the file is a valid PDF; check the backend terminal for detailed error logs |
-| Same document keeps being re-uploaded | The backend deduplicates by filename. Rename the file if you need to re-ingest it |
-| Chat input is disabled | At least one PDF must be uploaded and indexed before chatting |
-| Frontend can't reach backend | Confirm FastAPI is running on port 8000 and you started the frontend with `npm run dev` |
-| BM25 returns no results after restart | BM25 is rebuilt in-memory from Chroma on every startup — this is normal |
-| RAGAS evaluation fails to import | Run `pip install ragas>=0.1.7 datasets` inside the backend virtual environment |
-
----
-
-## Known Limitations
-
-- **PDF only** — No support for DOCX, TXT, or web URLs yet
-- **CPU inference** — Embedding and reranking run on CPU by default; no GPU config exposed
-- **No authentication** — All API endpoints are open; add an auth layer before any public deployment
-- **BM25 not persisted** — Rebuilt in-memory from Chroma on each server restart
-- **Single shared vectorstore** — No per-user session isolation
-
----
-
-## Roadmap
-
-- [ ] DOCX and TXT file support
-- [ ] GPU-aware embedding (CUDA device selection via env var)
-- [ ] Per-document delete (remove individual files without clearing all)
-- [ ] Persistent BM25 index (serialised to disk)
-- [ ] Docker Compose for one-command local deployment
-- [ ] User authentication (JWT / API key)
-- [ ] Switchable Ollama model from the UI
-- [ ] Chat export (Markdown / PDF download)
-- [ ] Evaluation dashboard UI (RAGAS scores visualised)
+- `evaluate.py`: Ragas with a Groq judge, run by hand from the GitHub Actions tab
+- `check_regression.py`, `check_projects.py`, `metrics_report.py`: LangSmith tracing tools, which need `OFFLINE=false` and tracing enabled

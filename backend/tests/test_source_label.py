@@ -19,7 +19,7 @@ class Reranker:
 
 
 class LLM:
-    def stream(self, prompt):
+    async def astream(self, prompt):
         self.prompt = prompt
         yield "ok"
 

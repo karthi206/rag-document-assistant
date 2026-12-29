@@ -8,6 +8,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# ─── Offline mode (on by default) ─────────────────────────────
+# Stops the model libraries and tracing from contacting the internet.
+# Run download_models.py once first. This module must be imported before
+# the Hugging Face libraries, which app/__init__.py takes care of.
+OFFLINE = os.getenv("OFFLINE", "true").strip().lower() == "true"
+if OFFLINE:
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    os.environ["LANGCHAIN_TRACING_V2"] = "false"
+    os.environ["LANGSMITH_TRACING"] = "false"
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")  # Chroma
+
 # ─── Paths ────────────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -18,10 +30,13 @@ _docs_dir = os.getenv("DOCUMENTS_DIR", "documents")
 DOCUMENTS_DIR = _docs_dir if os.path.isabs(_docs_dir) else os.path.join(BASE_DIR, _docs_dir)
 
 # ─── Model settings ───────────────────────────────────────────
-# App LLM: Ollama (local, offline) for now. GROQ_API_KEY is kept around
-# because evaluate.py uses ChatGroq as the RAGAS judge LLM independent
-# of whatever the live app uses to answer queries.
-MODEL_NAME   = os.getenv("MODEL_NAME",   "phi3")
+# Which model writes the answers:
+#   "groq"   - Groq's cloud API (needs GROQ_API_KEY and internet)
+#   "ollama" - a local model, nothing leaves this computer
+# Search and reranking run locally either way.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+GROQ_MODEL   = os.getenv("GROQ_MODEL",   "openai/gpt-oss-20b")
+MODEL_NAME   = os.getenv("MODEL_NAME",   "phi3")  # used by ollama
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 EMBED_MODEL  = os.getenv("EMBED_MODEL",  "all-MiniLM-L6-v2")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")

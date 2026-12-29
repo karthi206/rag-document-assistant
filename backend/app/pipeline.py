@@ -11,11 +11,12 @@ Responsibilities:
 
 Note on tracing: stream_answer / hybrid_search / rerank are wrapped in
 @traceable so LangSmith records a "rag_query" run per query. This isn't
-just observability — check_regression.py's CI gate reads these traces
+just observability — the optional check_regression.py reads these traces
 (filtering by name="rag_query") and the "answered" / "best_rerank_score"
-metadata tagged below, so removing the tracing would silently break CI.
+metadata tagged below. Tracing is off in offline mode.
 """
 
+import asyncio
 import hashlib
 import os
 import re
@@ -29,6 +30,7 @@ from langchain_ollama import OllamaLLM
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document as LCDoc
+from langchain_core.output_parsers import StrOutputParser
 from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder
 from langsmith import traceable
@@ -36,7 +38,7 @@ from langsmith.run_helpers import get_current_run_tree
 
 from app.config import (
     VECTORSTORE_DIR, EMBED_MODEL, RERANK_MODEL,
-    MODEL_NAME, OLLAMA_BASE, K_RETRIEVE, K_RETRIEVE_CANDIDATES,
+    MODEL_NAME, LLM_PROVIDER, GROQ_MODEL, GROQ_API_KEY, OLLAMA_BASE, K_RETRIEVE, K_RETRIEVE_CANDIDATES,
     CHUNK_SIZE, CHUNK_OVERLAP, MAX_HISTORY_TURNS, PROMPT_VERSION,
 )
 
@@ -63,7 +65,7 @@ _lock = threading.Lock()
 
 _embeddings: Optional[HuggingFaceEmbeddings] = None
 _reranker:   Optional[CrossEncoder]          = None
-_llm:        Optional[OllamaLLM]             = None
+_llm                                          = None
 _db:         Optional[Chroma]                = None
 _bm25:       Optional[BM25Okapi]             = None
 _splits:     List[LCDoc]                     = []
@@ -89,11 +91,27 @@ def get_reranker() -> CrossEncoder:
     return _reranker
 
 
-def get_llm() -> OllamaLLM:
+MODEL_ERROR = "The answer model failed:"
+
+
+def active_model() -> str:
+    return GROQ_MODEL if LLM_PROVIDER == "groq" else MODEL_NAME
+
+
+def get_llm():
+    """The answer model. Either provider's astream() yields plain strings."""
     global _llm
     if _llm is None:
-        logger.info("Connecting to Ollama model: %s (%s)", MODEL_NAME, OLLAMA_BASE)
-        _llm = OllamaLLM(model=MODEL_NAME, base_url=OLLAMA_BASE)
+        if LLM_PROVIDER == "groq":
+            if not GROQ_API_KEY:
+                raise RuntimeError("GROQ_API_KEY is missing from backend/.env")
+            from langchain_groq import ChatGroq
+            _llm = ChatGroq(model=GROQ_MODEL, api_key=GROQ_API_KEY, temperature=0) | StrOutputParser()
+        elif LLM_PROVIDER == "ollama":
+            _llm = OllamaLLM(model=MODEL_NAME, base_url=OLLAMA_BASE)
+        else:
+            raise RuntimeError("LLM_PROVIDER must be 'groq' or 'ollama'")
+        logger.info("Answer model: %s (%s)", active_model(), LLM_PROVIDER)
     return _llm
 
 
@@ -281,10 +299,19 @@ def rerank(query: str, docs: List[LCDoc], top_k: int = K_RETRIEVE) -> List[Tuple
 # ─────────────────────────────────────────────────────────────────
 # LLM streaming answer generator
 # ─────────────────────────────────────────────────────────────────
+def _retrieve(query: str):
+    """Candidates, then the best few. Locked so an upload or delete can't run midway."""
+    with _lock:
+        raw_docs = hybrid_search(query, k=K_RETRIEVE_CANDIDATES)   # wide candidate pool
+        ranked   = rerank(query, raw_docs, top_k=K_RETRIEVE)       # narrow down for the LLM
+    return raw_docs, ranked
+
+
 @traceable(name="rag_query", run_type="chain")
 async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGenerator[str, None]:
-    raw_docs = hybrid_search(query, k=K_RETRIEVE_CANDIDATES)   # wide candidate pool
-    ranked   = rerank(query, raw_docs, top_k=K_RETRIEVE)       # narrow down for the LLM
+    # Search and reranking are CPU work, so they run in a worker thread
+    # to keep the server responsive.
+    raw_docs, ranked = await asyncio.to_thread(_retrieve, query)
 
     # ── Real citation enforcement ──────────────────────────────
     # If nothing came back, or even our best match scored too low to trust,
@@ -336,12 +363,16 @@ async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGene
         query=query,
     )
 
-    llm = get_llm()
-
-    # Stream tokens (OllamaLLM.stream yields plain strings)
-    for chunk in llm.stream(prompt):
-        if chunk:
-            yield chunk
+    # Async streaming: other requests are served between tokens, and a
+    # disconnected client cancels generation.
+    try:
+        async for chunk in get_llm().astream(prompt):
+            if chunk:
+                yield chunk
+    except Exception as exc:
+        logger.error("Answer model failed: %s", exc)
+        yield f"{MODEL_ERROR} {str(exc)[:200]}"
+        return
 
     # After streaming completes, yield a special sources marker
     if sources:
@@ -368,7 +399,7 @@ def get_status() -> dict:
     return {
         "ollama":         ollama_ok,
         "ollama_models":  ollama_models,
-        "active_model":   MODEL_NAME,
+        "active_model":   active_model(),
         "embed_model":    EMBED_MODEL,
         "rerank_model":   RERANK_MODEL,
         "chunks_indexed": len(_splits),
@@ -388,18 +419,20 @@ def clear_vectorstore() -> None:
     Deletes the Chroma collection via its own API (which safely closes
     its internal HNSW index) instead of deleting files on disk directly.
     Avoids Windows file-lock issues entirely.
+
+    Raises if the delete fails, leaving the in-memory state unchanged.
     """
     global _db, _bm25, _splits, _ingested_sources
 
     with _lock:
-        if _db is not None:
-            try:
-                _db.delete_collection()
-            except Exception as exc:
-                logger.warning("delete_collection failed (continuing): %s", exc)
-            finally:
-                _db = None
+        db = _db
+        # Saved data can exist even if it was never loaded into memory.
+        if db is None and os.path.exists(VECTORSTORE_DIR) and os.listdir(VECTORSTORE_DIR):
+            db = Chroma(persist_directory=VECTORSTORE_DIR, embedding_function=get_embeddings())
+        if db is not None:
+            db.delete_collection()
 
+        _db               = None
         _bm25             = None
         _splits           = []
         _ingested_sources = set()

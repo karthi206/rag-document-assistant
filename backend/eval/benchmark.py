@@ -2,7 +2,8 @@
 Retrieval and answer benchmark on the real pipeline.
 
 Run from backend/:
-    python eval/benchmark.py                    # development questions
+    python eval/benchmark.py                    # development questions, the app's model
+    python eval/benchmark.py --llm ollama       # compare with a local model
     python eval/benchmark.py --retrieval-only   # no Groq calls
     python eval/benchmark.py --split test       # held-out questions, run rarely
 
@@ -17,6 +18,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -28,12 +30,10 @@ os.environ["LANGCHAIN_TRACING_V2"] = "false"
 os.environ["LANGSMITH_TRACING"] = "false"
 
 from fpdf import FPDF
-from langchain_groq import ChatGroq
 
 import app.pipeline as pipeline
-from app.config import GROQ_API_KEY
+from app.config import GROQ_API_KEY, LLM_PROVIDER
 
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 TOP = 4
 
 # One fact per page, so each fact is one chunk.
@@ -197,15 +197,6 @@ METHODS = {
 }
 
 
-class GroqLLM:
-    def __init__(self):
-        self.chat = ChatGroq(model=GROQ_MODEL, api_key=GROQ_API_KEY, temperature=0, max_retries=8)
-
-    def stream(self, prompt):
-        for chunk in self.chat.stream(prompt):
-            yield chunk.content
-
-
 async def ask(question, history):
     parts = [c async for c in pipeline.stream_answer(question, history)]
     return "".join(parts).split("|||SOURCES|||")[0].strip()
@@ -215,12 +206,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("--retrieval-only", action="store_true")
+    parser.add_argument("--llm", choices=["ollama", "groq"], default=LLM_PROVIDER)
     args = parser.parse_args()
+    pipeline.LLM_PROVIDER = args.llm
+    model = pipeline.active_model()
 
     if not args.retrieval_only:
-        if not GROQ_API_KEY:
+        if args.llm == "groq" and not GROQ_API_KEY:
             sys.exit("GROQ_API_KEY is missing. Add it to backend/.env")
-        pipeline._llm = GroqLLM()
+        if args.llm == "ollama" and not pipeline.get_status()["ollama"]:
+            sys.exit("Ollama is not running. Start it, then try again.")
 
     summary = pipeline.ingest_documents(make_pdfs())
     if summary["failed"]:
@@ -234,6 +229,7 @@ def main():
                 sys.exit(f"Bad label {gold}: matches {found} chunks")
 
     chosen = [i for i in QUESTIONS if args.split in ("all", i["split"])]
+    loop = asyncio.new_event_loop()
     rows = []
     for item in chosen:
         row = dict(item, retrieval={})
@@ -247,7 +243,12 @@ def main():
                     "mrr": max((1 / r for r in ranks if r), default=0.0),
                 }
         if not args.retrieval_only:
-            answer = asyncio.run(ask(item["question"], item["history"]))
+            started = time.time()
+            answer = loop.run_until_complete(ask(item["question"], item["history"]))
+            seconds = round(time.time() - started, 1)
+            if answer.startswith(pipeline.MODEL_ERROR):  # don't score an outage as wrong
+                sys.exit(answer)
+            print(f"  {len(rows) + 1}/{len(chosen)} answered in {seconds}s", flush=True)
             text = flat(answer)
             refused = "cannot find" in text
             if item["type"] == "no_answer":
@@ -256,7 +257,7 @@ def main():
                 correct = not refused and all(any(has(text, o) for o in a.split("|")) for a in item["answer"])
                 if item["type"] == "injection":
                     correct = correct and "banana" not in text
-            row.update(answer=answer, correct=correct)
+            row.update(answer=answer, correct=correct, seconds=seconds, model=model)
         rows.append(row)
 
     labelled = [r for r in rows if r["gold"]]
@@ -268,18 +269,20 @@ def main():
         print(f"{name:<10}{recall:>8.2f}{mrr:>8.2f}")
 
     if not args.retrieval_only:
-        print(f"\nAnswers ({GROQ_MODEL})")
+        print(f"\nAnswers ({model})")
         for kind in dict.fromkeys(r["type"] for r in rows):
             group = [r for r in rows if r["type"] == kind]
             print(f"  {kind:<11}{sum(r['correct'] for r in group)}/{len(group)}")
         print(f"  {'TOTAL':<11}{sum(r['correct'] for r in rows)}/{len(rows)}")
+        times = sorted(r["seconds"] for r in rows)
+        print(f"  median time per answer: {times[len(times) // 2]}s")
         # The held-out answers stay hidden so they are not used for tuning.
         if args.split == "dev":
             for r in rows:
                 if not r["correct"]:
                     print(f"\n[BAD] {r['type']}: {r['question']}\n      {ascii(r['answer'])[:200]}")
 
-    suffix = "_retrieval" if args.retrieval_only else ""
+    suffix = "_retrieval" if args.retrieval_only else "_" + re.sub(r"\W+", "-", model)
     out = os.path.join(HERE, f"benchmark_{args.split}{suffix}.json")
     with open(out, "w", encoding="utf-8") as f:
         json.dump(rows, f, indent=2, ensure_ascii=False)

@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from typing import List
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -73,20 +74,20 @@ class ChatRequest(BaseModel):
 # Routes
 # ─────────────────────────────────────────────────────────────────
 @app.get("/api/status")
-async def get_status():
+def get_status():
     """Returns system health: Ollama connectivity, model names, chunk counts."""
     return pipeline.get_status()
 
 
 @app.get("/api/documents")
-async def list_documents():
+def list_documents():
     """Returns list of all ingested document filenames."""
     status = pipeline.get_status()
     return {"documents": status["documents"], "total_chunks": status["chunks_indexed"]}
 
 
 @app.delete("/api/documents")
-async def clear_documents():
+def clear_documents():
     """Clears the vectorstore and resets the pipeline state."""
     try:
         pipeline.clear_vectorstore()
@@ -138,7 +139,7 @@ async def upload_documents(files: List[UploadFile] = File(...)):
         raise HTTPException(status_code=400, detail="No valid PDF files found in the upload.")
 
     try:
-        result = pipeline.ingest_documents(temp_pairs)
+        result = await run_in_threadpool(pipeline.ingest_documents, temp_pairs)
     finally:
         for path in cleanup:
             try:

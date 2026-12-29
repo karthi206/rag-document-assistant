@@ -1,41 +1,23 @@
-# FastAPI RAG Backend Dependencies
-# Install with: pip install -r requirements.txt
+# Runtime dependencies, pinned to the versions the tests were run with.
+# Install:  pip install -r requirements.txt
 
-# ─── Core web framework ───────────────────────────────────────
-fastapi>=0.110.0
-uvicorn[standard]>=0.28.0
-python-multipart>=0.0.9
+fastapi==0.168.5
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+python-dotenv==1.2.5
 
-# ─── LangChain ecosystem ──────────────────────────────────────
-langchain>=0.1.0
-langchain-community>=0.0.20
-langchain-text-splitters>=0.0.1
+langchain-community==0.4.2
+langchain-core==1.9.6
+langchain-text-splitters==1.2.0
+langchain-chroma==1.2.0
+langchain-ollama==1.2.0
+langchain-groq==1.2.1
+langchain-huggingface==1.3.0
+langsmith==0.18.3
 
-# ─── LangChain integrations (modern, non-deprecated) ─────────
-langchain-chroma>=0.1.0
-langchain-ollama>=0.1.0
-langchain-huggingface>=0.0.3
-
-# ─── Vector store ─────────────────────────────────────────────
-chromadb>=0.4.0
-
-# ─── Embeddings & reranking ───────────────────────────────────
-sentence-transformers>=2.6.0
-
-# ─── Keyword search ───────────────────────────────────────────
-rank-bm25>=0.2.2
-
-# ─── PDF loading ──────────────────────────────────────────────
-pypdf>=3.17.0
-
-# ─── Utilities ────────────────────────────────────────────────
-python-dotenv>=1.0.0
-torch>=2.1.0
-
-# ─── Eval / CI tooling (evaluate.py, check_regression.py, check_projects.py) ──
-# Used for the RAGAS eval gate and LangSmith trace-based regression checks —
-# independent of whichever LLM the live app itself streams answers from.
-langchain-groq>=0.1.0
-ragas>=0.1.7
-datasets>=2.19.0
-langsmith>=0.1.0
+chromadb==1.5.9
+rank-bm25==0.2.2
+pypdf==7.4.2
+sentence-transformers==6.3.0
+transformers==5.27.1
+torch==2.16.0

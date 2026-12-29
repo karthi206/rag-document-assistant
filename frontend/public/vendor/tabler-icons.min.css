@@ -1,0 +1,14 @@
+/* Tabler Icons (MIT), only the icons this page uses. https://tabler.io/icons */
+@font-face{font-family:"tabler-icons";font-style:normal;font-weight:400;src:url("fonts/tabler-icons.woff2") format("woff2")}
+.ti{font-family:"tabler-icons" !important;speak:none;font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.ti-alert-circle:before{content:"\ea05"}
+.ti-arrow-up:before{content:"\ea25"}
+.ti-books:before{content:"\eff2"}
+.ti-circle-check:before{content:"\ea67"}
+.ti-database-x:before{content:"\fa1b"}
+.ti-file-text:before{content:"\eaa2"}
+.ti-file-type-pdf:before{content:"\fb10"}
+.ti-file-upload:before{content:"\ec91"}
+.ti-messages:before{content:"\eb6c"}
+.ti-trash:before{content:"\eb41"}
+.ti-upload:before{content:"\eb47"}

@@ -6,13 +6,9 @@
   <meta name="description" content="RAG Document Assistant — Ask questions about your documents using AI-powered hybrid search, cross-encoder reranking, and local LLM inference.">
   <title>RAG Assistant - Document Chat</title>
   
-  <!-- Modern Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  
-  <!-- Icon Pack -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+  <!-- Fonts and icons are stored locally so the page works offline -->
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <link rel="stylesheet" href="/vendor/tabler-icons.min.css">
 
   <style>
     :root {
@@ -743,7 +739,7 @@
       <div class="empty-state">
         <i class="ti ti-messages"></i>
         <h3>Upload PDFs and Chat</h3>
-        <p>Incorporate your local PDF documents into the vector database, then ask complex contextual questions that will be processed locally on your device.</p>
+        <p>Incorporate your local PDF documents into the vector database, then ask complex contextual questions about them.</p>
       </div>
     </div>
     
@@ -779,6 +775,13 @@ const progressBar = $('progress-bar');
 const dropZone = $('drop-zone');
 
 // --- Helper Functions ---
+// File names and server messages go into innerHTML, so they must be escaped.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function showToast(msg, isError = false) {
   const existing = document.querySelector('.toast');
   if (existing) existing.remove();
@@ -786,7 +789,7 @@ function showToast(msg, isError = false) {
   const t = document.createElement('div');
   t.className = 'toast';
   if (isError) t.style.borderColor = 'var(--danger)';
-  t.innerHTML = `<i class="ti ${isError ? 'ti-alert-circle' : 'ti-circle-check'}" style="color: ${isError ? 'var(--danger)' : 'var(--success)'}; font-size: 15px;"></i>${msg}`;
+  t.innerHTML = `<i class="ti ${isError ? 'ti-alert-circle' : 'ti-circle-check'}" style="color: ${isError ? 'var(--danger)' : 'var(--success)'}; font-size: 15px;"></i>${escapeHtml(msg)}`;
   document.body.appendChild(t);
   setTimeout(() => {
     t.style.opacity = '0';
@@ -849,7 +852,7 @@ function updateDocList(names) {
   docList.innerHTML = names.map(n => `
     <div class="doc-item">
       <i class="ti ti-file-type-pdf"></i>
-      <span class="doc-name" title="${n}">${n}</span>
+      <span class="doc-name" title="${escapeHtml(n)}">${escapeHtml(n)}</span>
     </div>`).join('');
   setDocsLoaded(true);
 }
@@ -948,7 +951,10 @@ uploadBtn.onclick = async () => {
     if (r.ok) {
       progressBar.style.width = '100%';
       const loadedCount = d.loaded ? d.loaded.length : 0;
-      showToast(`✓ Ingested ${loadedCount} document(s) — ${d.chunks} chunks created!`);
+      let summary = `Ingested ${loadedCount} document(s), ${d.chunks} chunks.`;
+      if (d.skipped && d.skipped.length) summary += ` Already uploaded: ${d.skipped.join(', ')}.`;
+      if (d.failed && d.failed.length) summary += ` Could not read: ${d.failed.join(', ')}.`;
+      showToast(summary, Boolean(d.failed && d.failed.length));
       
       await loadStatus();
       
@@ -1037,7 +1043,7 @@ function addMessage(role, text, sources = []) {
     sources.forEach(src => {
       const tag = document.createElement('span');
       tag.className = 'source-tag';
-      tag.innerHTML = `<i class="ti ti-file-text"></i>${src}`;
+      tag.innerHTML = `<i class="ti ti-file-text"></i>${escapeHtml(src)}`;
       s.appendChild(tag);
     });
     div.appendChild(s);
@@ -1133,7 +1139,7 @@ async function sendMessage() {
       sources.forEach(src => {
         const tag = document.createElement('span');
         tag.className = 'source-tag';
-        tag.innerHTML = `<i class="ti ti-file-text"></i>${src}`;
+        tag.innerHTML = `<i class="ti ti-file-text"></i>${escapeHtml(src)}`;
         sourcesDiv.appendChild(tag);
       });
       bubble.parentElement.appendChild(sourcesDiv);
