@@ -2,7 +2,7 @@
 check_regression.py — Phase 3 (Regression Gating) for CI.
 
 Pulls recent traced RAG queries from LangSmith and fails (non-zero exit)
-if citation coverage or P95 latency has regressed past a set threshold.
+if answer rate or P95 latency has regressed past a set threshold.
 Designed to run as a step in GitHub Actions, right alongside the
 Project 1 RAGAS eval gate.
 
@@ -21,7 +21,7 @@ LANGCHAIN_API_KEY = os.getenv("LANGCHAIN_API_KEY", "")
 LANGCHAIN_PROJECT = os.getenv("LANGCHAIN_PROJECT", "my-local-rag")
 
 # ── Thresholds — tune these as you gather more real traffic ─────
-MIN_CITATION_COVERAGE_PCT = 70.0
+MIN_ANSWER_RATE_PCT       = 70.0
 MAX_P95_LATENCY_SECONDS   = 15.0
 MIN_RUNS_REQUIRED         = 5   # don't judge on too little data
 
@@ -54,7 +54,7 @@ if len(runs) < MIN_RUNS_REQUIRED:
     print("[WARN] Skipping regression gate — not enough traffic yet.")
     sys.exit(0)
 
-# ── Citation coverage ────────────────────────────────────────────
+# ── Answer rate ──────────────────────────────────────────────────
 answered_count = 0
 for r in runs:
     meta = (r.extra or {}).get("metadata", {})
@@ -62,7 +62,7 @@ for r in runs:
         answered_count += 1
 
 total = len(runs)
-coverage_pct = (answered_count / total * 100) if total else 0
+answer_rate_pct = (answered_count / total * 100) if total else 0
 
 # ── P95 latency ───────────────────────────────────────────────────
 latencies = []
@@ -76,14 +76,14 @@ if latencies:
     p95_idx = int(len(latencies_sorted) * 0.95)
     p95 = latencies_sorted[min(p95_idx, len(latencies_sorted) - 1)]
 
-print(f"[INFO] Citation coverage : {coverage_pct:.1f}% ({answered_count}/{total})")
+print(f"[INFO] Answer rate       : {answer_rate_pct:.1f}% ({answered_count}/{total})")
 print(f"[INFO] P95 latency       : {p95:.2f}s" if p95 is not None else "[INFO] P95 latency       : no data")
 # ── Regression gate ────────────────────────────────────────────
 failures = []
 
-if coverage_pct < MIN_CITATION_COVERAGE_PCT:
+if answer_rate_pct < MIN_ANSWER_RATE_PCT:
     failures.append(
-        f"Citation coverage {coverage_pct:.1f}% is below minimum {MIN_CITATION_COVERAGE_PCT}%"
+        f"Answer rate {answer_rate_pct:.1f}% is below minimum {MIN_ANSWER_RATE_PCT}%"
     )
 
 if p95 is not None and p95 > MAX_P95_LATENCY_SECONDS:
