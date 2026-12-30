@@ -71,11 +71,14 @@ These need no models or keys and run in CI on every push. `python tests/test_rag
 
 ## Benchmark
 
-`eval/benchmark.py` builds small invented PDFs, runs them through the real pipeline and compares retrieval methods. It has 26 development and 14 held-out questions, including ones with no answer.
+`eval/benchmark.py` builds small invented PDFs (6 files, 29 pages, 29 chunks), runs them through the real pipeline and compares retrieval methods on Recall@4, MRR and Context Precision. It includes development questions (factual, keyword, paraphrase, filename, multi-doc, follow-up, injection, ambiguous and no-answer) plus a held-out `--split test` set.
 
 ```powershell
 python eval/benchmark.py               # the app's model
 python eval/benchmark.py --llm ollama  # compare with a local model
+python eval/benchmark.py --retrieval-only
+python eval/tune_threshold.py          # dev-only MIN_RERANK_SCORE sweep
+python eval/perf.py --local-only       # retrieval latency and RAM (no API calls)
 ```
 
 ### Results so far
@@ -88,7 +91,18 @@ Answer model: Groq `openai/gpt-oss-20b`. The local `phi3` option has not been me
 | Development, after | 26/26 |
 | Held-out, after | 13/14 |
 
-Retrieval on held-out questions that have an answer (top 4):
+Retrieval on development questions (top 4, expanded set with 29 labelled queries including 4 ambiguous and 9 follow-ups):
+
+| Method | Recall | MRR | Context Precision |
+|---|---|---|---|
+| Vector only | 0.97 | 0.82 | 0.82 |
+| BM25 only | 0.90 | 0.77 | 0.77 |
+| Fused | 0.97 | 0.89 | 0.89 |
+| Reranked | 1.00 | 0.89 | 0.89 |
+
+On the original 19 labelled dev queries (before the extra follow-up and ambiguous questions): Vector `0.95 / 0.82 / 0.82`, BM25 `0.84 / 0.73 / 0.73`, Fused `0.95 / 0.82 / 0.83`, Reranked `1.00 / 0.91 / 0.92` (Recall / MRR / Context Precision).
+
+Retrieval on held-out questions that have an answer (top 4, historical run):
 
 | Method | Recall | MRR |
 |---|---|---|
@@ -97,19 +111,42 @@ Retrieval on held-out questions that have an answer (top 4):
 | Fused | 1.00 | 0.86 |
 | Reranked | 1.00 | 0.94 |
 
-On this set, reranking mainly improves the order of results. Fusion adds little over vector search alone. The documents are tiny and clean, so these numbers do not predict performance on real PDFs.
+Follow-up retrieval (9 dev follow-ups): using only the latest query got Recall `1.00`, MRR `0.72`, Context Precision `0.72`. Naively prepending the previous user question dropped Recall to `0.89` and MRR to `0.69`, so query rewriting was not added.
+
+Refusal threshold `MIN_RERANK_SCORE` (30 dev questions; saved `openai/gpt-oss-20b` answers on the original 26, gate-only on the 4 new ambiguous ones):
+
+| Threshold | False refusals | Wrong answers | No-answer passed to LLM |
+|---|---|---|---|
+| `0.0` (before) | 2 | 0 | 4/7 |
+| `-6.0` (after) | 0 | 0 | 6/7 |
+
+### Performance
+
+Hardware: Intel Core i5-10210U (1.60 GHz), 15.85 GB RAM, Windows 11 Home (reported by Python as `Windows-10-10.0.26300-SP0`). Document set: 6 invented PDFs, 29 pages, 29 chunks. Models: `all-MiniLM-L6-v2` and `cross-encoder/ms-marco-MiniLM-L-6-v2`.
+
+- Local model load times: embedding `0.71s`, reranker `0.32s`, ingest `1.11s`
+- Local retrieval + rerank (26 dev queries): p50 `0.127s`, p95 `0.153s`
+- Process RAM (RSS): `463.6 MB` at import, `574.4 MB` after embedding model, `666.2 MB` after reranker, `713.7 MB` after ingest, `721.1 MB` after 26 queries
+- Historical Groq total wall time (`benchmark_dev_openai-gpt-oss-20b.json`, no TTFT recorded): all 26 queries p50 `6.85s` / p95 `7.90s`; queries under 5s (n=11) p50 `1.70s` / p95 `3.45s`; queries >= 5s (n=15, likely throttled) p50 `7.00s` / p95 `7.96s`
+
+Live streaming TTFT (`eval/perf.py --live`) and live Ragas scoring on `eval/ragas_rows_dev.json` have not yet been run (they require Groq API calls).
+
+The invented PDFs are tiny and clean, so these numbers do not predict performance on real PDFs.
 
 ## Limitations
 
-- Local, single-user use only. There is no login, so do not expose it to a network.
+- Local, single-user use only (`127.0.0.1:8000`). There is no login, so do not expose it to a network.
 - PDF text only. Scanned pages are not read.
-- Search uses only the latest question, so some follow-ups can miss.
+- Search uses only the latest question; follow-up Recall@4 is `1.00` on the tiny dev set, but MRR drops to `0.72` on short ellipses.
+- Source boxes are hidden on refusals, but shown sources are still the retrieved chunks rather than per-claim proof.
+- Chat history is bounded (`MAX_HISTORY_MESSAGES=20`, `MAX_HISTORY_MSG_CHARS=4000`, `MAX_HISTORY_TOTAL_CHARS=20000`) and `/api/chat` + `/api/upload` share a simple in-memory rate limit (`RATE_LIMIT_REQUESTS=20` per `RATE_LIMIT_WINDOW_S=60`s).
 - All documents are deleted together, not one at a time.
-- `evaluate.py` scores hand-written example answers. It checks the Ragas judge, not this app.
+- Live Ragas scoring on real dev rows and live TTFT benchmarking have not been executed yet to conserve Groq's free quota.
+- The 4 new ambiguous dev questions have not yet been run through the answer model.
 
 ## Optional online tools
 
 Not needed to run the app. They send data to outside services, so do not use them with private documents.
 
-- `evaluate.py`: Ragas with a Groq judge, run by hand from the GitHub Actions tab
-- `check_regression.py`, `check_projects.py`, `metrics_report.py`: LangSmith tracing tools, which need `OFFLINE=false` and tracing enabled
+- `evaluate.py`: Ragas (`faithfulness`, `context_precision`) with a Groq judge on real pipeline rows (`eval/ragas_rows_dev.json`, saved and resumable per row). Refusals are reported separately. Pass `--static-judge-check` for the hand-written judge smoke test only.
+- `check_regression.py`, `check_projects.py`, `metrics_report.py`: LangSmith tracing tools, which need `OFFLINE=false` and tracing enabled. `check_regression.py` checks answer rate (`MIN_ANSWER_RATE_PCT`) and P95 latency.
