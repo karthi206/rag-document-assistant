@@ -1153,7 +1153,7 @@ async function sendMessage() {
     
     // Set formatted text complete
     const cleanAnswer = finalAnswer.trim();
-    const isRefusal = cleanAnswer.toLowerCase().includes('cannot find');
+    const isRefusal = cleanAnswer === 'I cannot find the answer in the provided documents.';
     bubble.innerHTML = formatMarkdown(cleanAnswer);
     
     // Add sources chips dynamically if present and the answer is not a refusal

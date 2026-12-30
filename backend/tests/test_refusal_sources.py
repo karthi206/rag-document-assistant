@@ -57,3 +57,10 @@ def test_frontend_hides_sources_on_refusal():
     with open(index_path, "r", encoding="utf-8") as f:
         html = f.read()
     assert "isRefusal" in html and "cannot find" in html.lower()
+class PartialLLM:
+    async def astream(self, prompt):
+        yield "It holds 1.4 litres. I cannot find the colour in the documents."
+
+
+def test_partial_answer_keeps_sources(monkeypatch):
+    assert "|||SOURCES|||k2.pdf" in _ask(monkeypatch, PartialLLM())

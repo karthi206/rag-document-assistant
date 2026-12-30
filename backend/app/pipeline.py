@@ -57,8 +57,8 @@ REFUSAL_MESSAGE = "I cannot find the answer in the provided documents."
 
 
 def is_refusal(text: str) -> bool:
-    return "cannot find" in (text or "").lower()
-
+    said = (text or "").strip().strip('"').lower().rstrip(".")
+    return said == REFUSAL_MESSAGE.lower().rstrip(".")
 
 def load_prompt_template() -> str:
     """Reads the active prompt file from disk (see app/prompts/)."""
