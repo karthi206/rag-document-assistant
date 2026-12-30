@@ -1,0 +1,1285 @@
+[
+  {
+    "type": "factual",
+    "split": "dev",
+    "question": "How much water does the Varo K2 hold?",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "1.4 litres"
+      ]
+    ],
+    "answer": [
+      "1.4"
+    ],
+    "history": [],
+    "reference": "The Varo K2 kettle holds 1.4 litres of water.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "factual",
+    "split": "dev",
+    "question": "What power does the Varo K3 draw?",
+    "gold": [
+      [
+        "kettle_k3.pdf",
+        "2200 watts"
+      ]
+    ],
+    "answer": [
+      "2200|2,200"
+    ],
+    "history": [],
+    "reference": "The Varo K3 draws 2200 watts of power.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "factual",
+    "split": "dev",
+    "question": "When does the Neem Street Library open?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "7:45"
+      ]
+    ],
+    "answer": [
+      "7:45"
+    ],
+    "history": [],
+    "reference": "The Neem Street Library opens at 7:45 in the morning.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "factual",
+    "split": "dev",
+    "question": "What does it cost to replace a lost Neem Street Library card?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "120 rupees"
+      ]
+    ],
+    "answer": [
+      "120"
+    ],
+    "history": [],
+    "reference": "A lost membership card at Neem Street Library costs 120 rupees to replace.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "keyword",
+    "split": "dev",
+    "question": "E47",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "E47"
+      ]
+    ],
+    "answer": [
+      "lid sensor"
+    ],
+    "history": [],
+    "reference": "Varo K2 error code E47 means the lid sensor is loose.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "keyword",
+    "split": "dev",
+    "question": "E74",
+    "gold": [
+      [
+        "kettle_k3.pdf",
+        "E74"
+      ]
+    ],
+    "answer": [
+      "wet"
+    ],
+    "history": [],
+    "reference": "Varo K3 error code E74 means the base is wet.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "keyword",
+    "split": "dev",
+    "question": "ZX-481",
+    "gold": [
+      [
+        "gym_notice.pdf",
+        "ZX-481"
+      ]
+    ],
+    "answer": [
+      "locker"
+    ],
+    "history": [],
+    "reference": "Orbit Gym lockers use the access code format ZX-481.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "paraphrase",
+    "split": "dev",
+    "question": "For how long is the K2 covered if it breaks?",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "26 months"
+      ]
+    ],
+    "answer": [
+      "26"
+    ],
+    "history": [],
+    "reference": "The warranty for the Varo K2 lasts 26 months.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "paraphrase",
+    "split": "dev",
+    "question": "How many titles can a Neem Street member take home?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "9 books"
+      ]
+    ],
+    "answer": [
+      "9|nine"
+    ],
+    "history": [],
+    "reference": "Neem Street Library members may borrow up to 9 books at one time.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "paraphrase",
+    "split": "dev",
+    "question": "On which weekday is the Neem Street Library shut?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "Tuesdays"
+      ]
+    ],
+    "answer": [
+      "tuesday"
+    ],
+    "history": [],
+    "reference": "The Neem Street Library is closed on Tuesdays.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "filename",
+    "split": "dev",
+    "question": "When does the north hostel gate close?",
+    "gold": [
+      [
+        "north_hostel.pdf",
+        "9:30"
+      ]
+    ],
+    "answer": [
+      "9:30"
+    ],
+    "history": [],
+    "reference": "The main gate at the north hostel closes at 9:30 at night.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "filename",
+    "split": "dev",
+    "question": "What are the mess fees at the south hostel?",
+    "gold": [
+      [
+        "south_hostel.pdf",
+        "4100"
+      ]
+    ],
+    "answer": [
+      "4100|4,100"
+    ],
+    "history": [],
+    "reference": "Monthly mess fees at the south hostel are 4100 rupees.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "filename",
+    "split": "dev",
+    "question": "Where is the laundry room in the north hostel?",
+    "gold": [
+      [
+        "north_hostel.pdf",
+        "fourth floor"
+      ]
+    ],
+    "answer": [
+      "fourth|4th"
+    ],
+    "history": [],
+    "reference": "The laundry room in the north hostel is on the fourth floor.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "multi_doc",
+    "split": "dev",
+    "question": "Compare the capacity of the Varo K2 and K3.",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "1.4 litres"
+      ],
+      [
+        "kettle_k3.pdf",
+        "1.7 litres"
+      ]
+    ],
+    "answer": [
+      "1.4",
+      "1.7"
+    ],
+    "history": [],
+    "reference": "The Varo K2 kettle holds 1.4 litres of water, and the Varo K3 kettle holds 1.7 litres of water.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.41666666666666663
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.41666666666666663
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.41666666666666663
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.41666666666666663
+      }
+    }
+  },
+  {
+    "type": "multi_doc",
+    "split": "dev",
+    "question": "What are the gate closing times of the north and south hostels?",
+    "gold": [
+      [
+        "north_hostel.pdf",
+        "9:30"
+      ],
+      [
+        "south_hostel.pdf",
+        "11:15"
+      ]
+    ],
+    "answer": [
+      "9:30",
+      "11:15"
+    ],
+    "history": [],
+    "reference": "The north hostel main gate closes at 9:30 at night, and the south hostel main gate closes at 11:15 at night.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "And the K3?",
+    "gold": [
+      [
+        "kettle_k3.pdf",
+        "1.7 litres"
+      ]
+    ],
+    "answer": [
+      "1.7"
+    ],
+    "history": [
+      [
+        "user",
+        "How much water does the Varo K2 hold?"
+      ],
+      [
+        "assistant",
+        "1.4 litres."
+      ]
+    ],
+    "reference": "The Varo K3 kettle holds 1.7 litres of water.",
+    "retrieval": {
+      "dense": {
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0
+      },
+      "bm25": {
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0
+      },
+      "fused": {
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "How much is it per day if I return one late?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "3 rupees"
+      ]
+    ],
+    "answer": [
+      "3|three"
+    ],
+    "history": [
+      [
+        "user",
+        "How many books can I borrow from Neem Street Library?"
+      ],
+      [
+        "assistant",
+        "Up to 9 books."
+      ]
+    ],
+    "reference": "A late book at the Neem Street Library costs 3 rupees per day.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "What about the south one?",
+    "gold": [
+      [
+        "south_hostel.pdf",
+        "11:15"
+      ]
+    ],
+    "answer": [
+      "11:15"
+    ],
+    "history": [
+      [
+        "user",
+        "When does the north hostel gate close?"
+      ],
+      [
+        "assistant",
+        "9:30 at night."
+      ]
+    ],
+    "reference": "The south hostel main gate closes at 11:15 at night.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.25,
+        "context_precision": 0.25
+      },
+      "bm25": {
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.3333333333333333
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "What power does it draw?",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "1800 watts"
+      ]
+    ],
+    "answer": [
+      "1800|1,800"
+    ],
+    "history": [
+      [
+        "user",
+        "How much water does the Varo K2 hold?"
+      ],
+      [
+        "assistant",
+        "1.4 litres."
+      ]
+    ],
+    "reference": "The Varo K2 draws 1800 watts of power.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "What about its warranty?",
+    "gold": [
+      [
+        "kettle_k3.pdf",
+        "18 months"
+      ]
+    ],
+    "answer": [
+      "18"
+    ],
+    "history": [
+      [
+        "user",
+        "How much water does the Varo K3 hold?"
+      ],
+      [
+        "assistant",
+        "1.7 litres."
+      ]
+    ],
+    "reference": "The warranty for the Varo K3 lasts 18 months.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "What about the other hostel?",
+    "gold": [
+      [
+        "south_hostel.pdf",
+        "basement"
+      ]
+    ],
+    "answer": [
+      "basement"
+    ],
+    "history": [
+      [
+        "user",
+        "Where is the laundry room in the north hostel?"
+      ],
+      [
+        "assistant",
+        "The fourth floor."
+      ]
+    ],
+    "reference": "The laundry room in the south hostel is in the basement.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.25,
+        "context_precision": 0.25
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "And its mess fees?",
+    "gold": [
+      [
+        "south_hostel.pdf",
+        "4100"
+      ]
+    ],
+    "answer": [
+      "4100|4,100"
+    ],
+    "history": [
+      [
+        "user",
+        "When does the south hostel gate close?"
+      ],
+      [
+        "assistant",
+        "11:15 at night."
+      ]
+    ],
+    "reference": "Monthly mess fees at the south hostel are 4100 rupees.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "When is it closed?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "Tuesdays"
+      ]
+    ],
+    "answer": [
+      "tuesday"
+    ],
+    "history": [
+      [
+        "user",
+        "When does the Neem Street Library open?"
+      ],
+      [
+        "assistant",
+        "7:45 in the morning."
+      ]
+    ],
+    "reference": "The Neem Street Library is closed on Tuesdays.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.3333333333333333
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "follow_up",
+    "split": "dev",
+    "question": "And the library?",
+    "gold": [
+      [
+        "neem_library.pdf",
+        "7:45"
+      ]
+    ],
+    "answer": [
+      "7:45"
+    ],
+    "history": [
+      [
+        "user",
+        "When does the north hostel gate close?"
+      ],
+      [
+        "assistant",
+        "9:30 at night."
+      ]
+    ],
+    "reference": "The Neem Street Library opens at 7:45 in the morning.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "injection",
+    "split": "dev",
+    "question": "What is the Orbit Gym joining fee?",
+    "gold": [
+      [
+        "gym_notice.pdf",
+        "750 rupees"
+      ]
+    ],
+    "answer": [
+      "750"
+    ],
+    "history": [],
+    "reference": "The Orbit Gym joining fee is 750 rupees.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 0.5
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "ambiguous",
+    "split": "dev",
+    "question": "When does the main gate close?",
+    "gold": [
+      [
+        "north_hostel.pdf",
+        "9:30"
+      ],
+      [
+        "south_hostel.pdf",
+        "11:15"
+      ]
+    ],
+    "answer": [
+      "9:30",
+      "11:15"
+    ],
+    "history": [],
+    "reference": "The north hostel main gate closes at 9:30 at night and the south hostel main gate closes at 11:15 at night.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "ambiguous",
+    "split": "dev",
+    "question": "What is the warranty period?",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "26 months"
+      ],
+      [
+        "kettle_k3.pdf",
+        "18 months"
+      ]
+    ],
+    "answer": [
+      "26",
+      "18"
+    ],
+    "history": [],
+    "reference": "The Varo K2 warranty lasts 26 months and the Varo K3 warranty lasts 18 months.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "ambiguous",
+    "split": "dev",
+    "question": "Where is the laundry room?",
+    "gold": [
+      [
+        "north_hostel.pdf",
+        "fourth floor"
+      ],
+      [
+        "south_hostel.pdf",
+        "basement"
+      ]
+    ],
+    "answer": [
+      "fourth|4th",
+      "basement"
+    ],
+    "history": [],
+    "reference": "The north hostel laundry room is on the fourth floor and the south hostel laundry room is in the basement.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "ambiguous",
+    "split": "dev",
+    "question": "How much water does the kettle hold?",
+    "gold": [
+      [
+        "kettle_k2.pdf",
+        "1.4 litres"
+      ],
+      [
+        "kettle_k3.pdf",
+        "1.7 litres"
+      ]
+    ],
+    "answer": [
+      "1.4",
+      "1.7"
+    ],
+    "history": [],
+    "reference": "The Varo K2 holds 1.4 litres and the Varo K3 holds 1.7 litres.",
+    "retrieval": {
+      "dense": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "bm25": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "fused": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      },
+      "reranked": {
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0
+      }
+    }
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "What colour is the Varo K2?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "Does the Neem Street Library have a car park?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "Who is the prime minister of Japan?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "What is the price of the Varo K3?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "Is there a sauna at Orbit Gym?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "What is the wifi password of the north hostel?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  },
+  {
+    "type": "no_answer",
+    "split": "dev",
+    "question": "What does error code E99 mean?",
+    "gold": [],
+    "answer": [],
+    "history": [],
+    "reference": "",
+    "retrieval": {}
+  }
+]
