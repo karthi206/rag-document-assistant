@@ -47,8 +47,10 @@ logger = logging.getLogger(__name__)
 PROMPTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
 
 # Below this score, we don't trust the search results enough to let the
-# AI answer. This is what stops it from guessing when it doesn't really know.
-MIN_RERANK_SCORE = float(os.getenv("MIN_RERANK_SCORE", "0.0"))
+# AI answer. Tuned on dev questions only (eval/tune_threshold.py):
+# -6.0 eliminates false refusals on valid follow-ups/ambiguous queries
+# while still blocking clearly off-topic queries before calling the LLM.
+MIN_RERANK_SCORE = float(os.getenv("MIN_RERANK_SCORE", "-6.0"))
 
 
 def load_prompt_template() -> str:

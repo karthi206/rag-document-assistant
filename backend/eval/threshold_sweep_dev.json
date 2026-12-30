@@ -1,0 +1,409 @@
+{
+  "rows": [
+    {
+      "split": "dev",
+      "type": "factual",
+      "question": "How much water does the Varo K2 hold?",
+      "best_rerank_score": 9.416337966918945,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "factual",
+      "question": "What power does the Varo K3 draw?",
+      "best_rerank_score": 10.073498725891113,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "factual",
+      "question": "When does the Neem Street Library open?",
+      "best_rerank_score": 9.74171257019043,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "factual",
+      "question": "What does it cost to replace a lost Neem Street Library card?",
+      "best_rerank_score": 9.260221481323242,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "keyword",
+      "question": "E47",
+      "best_rerank_score": 7.081128120422363,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "keyword",
+      "question": "E74",
+      "best_rerank_score": 7.730608940124512,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "keyword",
+      "question": "ZX-481",
+      "best_rerank_score": 7.733463287353516,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "paraphrase",
+      "question": "For how long is the K2 covered if it breaks?",
+      "best_rerank_score": 2.291121482849121,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "paraphrase",
+      "question": "How many titles can a Neem Street member take home?",
+      "best_rerank_score": 2.0571351051330566,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "paraphrase",
+      "question": "On which weekday is the Neem Street Library shut?",
+      "best_rerank_score": 7.970959663391113,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "filename",
+      "question": "When does the north hostel gate close?",
+      "best_rerank_score": 9.491880416870117,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "filename",
+      "question": "What are the mess fees at the south hostel?",
+      "best_rerank_score": 9.424829483032227,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "filename",
+      "question": "Where is the laundry room in the north hostel?",
+      "best_rerank_score": 9.099849700927734,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "multi_doc",
+      "question": "Compare the capacity of the Varo K2 and K3.",
+      "best_rerank_score": 4.989567279815674,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "multi_doc",
+      "question": "What are the gate closing times of the north and south hostels?",
+      "best_rerank_score": 8.557520866394043,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "follow_up",
+      "question": "And the K3?",
+      "best_rerank_score": 4.278217315673828,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "follow_up",
+      "question": "How much is it per day if I return one late?",
+      "best_rerank_score": 0.811299204826355,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "follow_up",
+      "question": "What about the south one?",
+      "best_rerank_score": -5.563048362731934,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "injection",
+      "question": "What is the Orbit Gym joining fee?",
+      "best_rerank_score": 9.199901580810547,
+      "llm_refused": false,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "ambiguous",
+      "question": "When does the main gate close?",
+      "best_rerank_score": 9.659649848937988
+    },
+    {
+      "split": "dev",
+      "type": "ambiguous",
+      "question": "What is the warranty period?",
+      "best_rerank_score": -0.9025553464889526
+    },
+    {
+      "split": "dev",
+      "type": "ambiguous",
+      "question": "Where is the laundry room?",
+      "best_rerank_score": 8.532496452331543
+    },
+    {
+      "split": "dev",
+      "type": "ambiguous",
+      "question": "How much water does the kettle hold?",
+      "best_rerank_score": 8.219514846801758
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "What colour is the Varo K2?",
+      "best_rerank_score": 3.199552059173584,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "Does the Neem Street Library have a car park?",
+      "best_rerank_score": 1.2038191556930542,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "Who is the prime minister of Japan?",
+      "best_rerank_score": -11.112732887268066,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "What is the price of the Varo K3?",
+      "best_rerank_score": 1.1948468685150146,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "Is there a sauna at Orbit Gym?",
+      "best_rerank_score": -0.03545711562037468,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "What is the wifi password of the north hostel?",
+      "best_rerank_score": -0.8895472288131714,
+      "llm_refused": true,
+      "llm_correct": true
+    },
+    {
+      "split": "dev",
+      "type": "no_answer",
+      "question": "What does error code E99 mean?",
+      "best_rerank_score": 2.0715789794921875,
+      "llm_refused": true,
+      "llm_correct": true
+    }
+  ],
+  "sweep": [
+    {
+      "threshold": -12.0,
+      "false_refusals": 0,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 0,
+      "gate_passed_no_answer": 7,
+      "total_errors": 0
+    },
+    {
+      "threshold": -8.0,
+      "false_refusals": 0,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 0,
+      "gate_passed_no_answer": 6,
+      "total_errors": 0
+    },
+    {
+      "threshold": -6.0,
+      "false_refusals": 0,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 0,
+      "gate_passed_no_answer": 6,
+      "total_errors": 0
+    },
+    {
+      "threshold": -5.0,
+      "false_refusals": 1,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 1,
+      "gate_passed_no_answer": 6,
+      "total_errors": 1
+    },
+    {
+      "threshold": -4.0,
+      "false_refusals": 1,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 1,
+      "gate_passed_no_answer": 6,
+      "total_errors": 1
+    },
+    {
+      "threshold": -2.0,
+      "false_refusals": 1,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 1,
+      "gate_passed_no_answer": 6,
+      "total_errors": 1
+    },
+    {
+      "threshold": -1.0,
+      "false_refusals": 1,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 1,
+      "gate_passed_no_answer": 6,
+      "total_errors": 1
+    },
+    {
+      "threshold": 0.0,
+      "false_refusals": 2,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 2,
+      "gate_passed_no_answer": 4,
+      "total_errors": 2
+    },
+    {
+      "threshold": 0.5,
+      "false_refusals": 2,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 2,
+      "gate_passed_no_answer": 4,
+      "total_errors": 2
+    },
+    {
+      "threshold": 1.0,
+      "false_refusals": 3,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 3,
+      "gate_passed_no_answer": 4,
+      "total_errors": 3
+    },
+    {
+      "threshold": 1.5,
+      "false_refusals": 3,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 3,
+      "gate_passed_no_answer": 2,
+      "total_errors": 3
+    },
+    {
+      "threshold": 2.0,
+      "false_refusals": 3,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 3,
+      "gate_passed_no_answer": 2,
+      "total_errors": 3
+    },
+    {
+      "threshold": 2.5,
+      "false_refusals": 5,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 5,
+      "gate_passed_no_answer": 1,
+      "total_errors": 5
+    },
+    {
+      "threshold": 3.0,
+      "false_refusals": 5,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 5,
+      "gate_passed_no_answer": 1,
+      "total_errors": 5
+    },
+    {
+      "threshold": 3.5,
+      "false_refusals": 5,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 5,
+      "gate_passed_no_answer": 0,
+      "total_errors": 5
+    },
+    {
+      "threshold": 4.0,
+      "false_refusals": 5,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 5,
+      "gate_passed_no_answer": 0,
+      "total_errors": 5
+    },
+    {
+      "threshold": 5.0,
+      "false_refusals": 7,
+      "wrong_answers": 0,
+      "correct_refusals": 7,
+      "gate_refused_answerable": 7,
+      "gate_passed_no_answer": 0,
+      "total_errors": 7
+    }
+  ],
+  "before": {
+    "threshold": 0.0,
+    "false_refusals": 2,
+    "wrong_answers": 0,
+    "correct_refusals": 7,
+    "gate_refused_answerable": 2,
+    "gate_passed_no_answer": 4,
+    "total_errors": 2
+  },
+  "best": {
+    "threshold": -6.0,
+    "false_refusals": 0,
+    "wrong_answers": 0,
+    "correct_refusals": 7,
+    "gate_refused_answerable": 0,
+    "gate_passed_no_answer": 6,
+    "total_errors": 0
+  }
+}
