@@ -1130,10 +1130,12 @@ async function sendMessage() {
     }
     
     // Set formatted text complete
-    bubble.innerHTML = formatMarkdown(finalAnswer.trim());
+    const cleanAnswer = finalAnswer.trim();
+    const isRefusal = cleanAnswer.toLowerCase().includes('cannot find');
+    bubble.innerHTML = formatMarkdown(cleanAnswer);
     
-    // Add sources chips dynamically if present
-    if (sources.length) {
+    // Add sources chips dynamically if present and the answer is not a refusal
+    if (sources.length && !isRefusal) {
       const sourcesDiv = document.createElement('div');
       sourcesDiv.className = 'sources';
       sources.forEach(src => {
@@ -1147,7 +1149,7 @@ async function sendMessage() {
 
     // Save to conversation history
     chatHistory.push([ "user", q ]);
-    chatHistory.push([ "assistant", finalAnswer.trim() ]);
+    chatHistory.push([ "assistant", cleanAnswer ]);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 
   } catch (err) {

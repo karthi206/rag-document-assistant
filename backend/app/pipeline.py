@@ -53,6 +53,13 @@ PROMPTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts"
 MIN_RERANK_SCORE = float(os.getenv("MIN_RERANK_SCORE", "-6.0"))
 
 
+REFUSAL_MESSAGE = "I cannot find the answer in the provided documents."
+
+
+def is_refusal(text: str) -> bool:
+    return "cannot find" in (text or "").lower()
+
+
 def load_prompt_template() -> str:
     """Reads the active prompt file from disk (see app/prompts/)."""
     path = os.path.join(PROMPTS_DIR, f"{PROMPT_VERSION}.txt")
@@ -350,7 +357,7 @@ async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGene
             "Refusing to answer — best match score %s below threshold %s",
             best_score, MIN_RERANK_SCORE
         )
-        yield "I cannot find the answer in the provided documents."
+        yield REFUSAL_MESSAGE
         return
 
     context = "\n\n".join(with_source(doc) for doc in docs)
@@ -367,13 +374,23 @@ async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGene
 
     # Async streaming: other requests are served between tokens, and a
     # disconnected client cancels generation.
+    parts = []
     try:
         async for chunk in get_llm().astream(prompt):
             if chunk:
+                parts.append(chunk)
                 yield chunk
     except Exception as exc:
         logger.error("Answer model failed: %s", exc)
         yield f"{MODEL_ERROR} {str(exc)[:200]}"
+        return
+
+    # Hide sources when the answer model itself refuses.
+    full_answer = "".join(parts)
+    if is_refusal(full_answer):
+        if run is not None:
+            run.extra["metadata"]["answered"] = False
+            run.extra["metadata"]["num_sources_cited"] = 0
         return
 
     # After streaming completes, yield a special sources marker
