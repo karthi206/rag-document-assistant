@@ -1064,6 +1064,28 @@ function addTyping() {
   return div;
 }
 
+// --- History Trimming (matches backend request limits) ---
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_MSG_CHARS = 4000;
+const MAX_HISTORY_TOTAL_CHARS = 20000;
+
+function trimHistory(history) {
+  const recent = history.slice(-MAX_HISTORY_MESSAGES).map(([role, text]) => [
+    String(role),
+    String(text).slice(0, MAX_HISTORY_MSG_CHARS),
+  ]);
+  const kept = [];
+  let total = 0;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const [role, text] = recent[i];
+    const size = role.length + text.length;
+    if (total + size > MAX_HISTORY_TOTAL_CHARS) break;
+    kept.unshift([role, text]);
+    total += size;
+  }
+  return kept;
+}
+
 // --- Send & Stream Messages ---
 async function sendMessage() {
   const q = queryInput.value.trim();
@@ -1076,8 +1098,8 @@ async function sendMessage() {
   addMessage('user', q);
   const typingEl = addTyping();
   
-  // Send only the recent 5 turns (10 messages) before updating local history
-  const historyForRequest = JSON.parse(JSON.stringify(chatHistory.slice(-10)));
+  // Send a trimmed copy that always fits backend message and character limits
+  const historyForRequest = trimHistory(chatHistory);
 
   try {
     const r = await fetch(API_BASE + '/chat', {

@@ -340,7 +340,7 @@ async def stream_answer(query: str, history: List[Tuple[str, str]]) -> AsyncGene
 
     # Tag this trace with RAG-specific metadata LangSmith wouldn't know
     # about automatically — this is what lets check_regression.py compute
-    # "citation coverage" (% of queries actually answered vs refused).
+    # "answer rate" (% of queries actually answered vs refused).
     run = get_current_run_tree()
     if run is not None:
         run.extra = run.extra or {}

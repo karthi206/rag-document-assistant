@@ -62,3 +62,13 @@ def test_rate_limit_blocks_excess_chat_requests(client):
     r = client.post("/api/chat", json={"query": "3"})
     assert r.status_code == 429
     assert "Retry-After" in r.headers
+
+
+def test_frontend_trims_history_by_count_and_chars():
+    import os
+    index_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "frontend", "index.html")
+    with open(index_path, "r", encoding="utf-8") as f:
+        html = f.read()
+    assert "trimHistory" in html
+    assert "MAX_HISTORY_MSG_CHARS" in html
+    assert "MAX_HISTORY_TOTAL_CHARS" in html
