@@ -185,6 +185,19 @@ def matches(doc, gold):
     return doc.metadata.get("source") == source and flat(evidence) in flat(doc.page_content)
 
 
+def context_precision(docs, gold_list):
+    """Mean precision@k over relevant retrieved chunks (0.0 if none retrieved)."""
+    if not gold_list or not docs:
+        return 0.0
+    relevant_seen = 0
+    precision_sum = 0.0
+    for k, doc in enumerate(docs, start=1):
+        if any(matches(doc, g) for g in gold_list):
+            relevant_seen += 1
+            precision_sum += relevant_seen / k
+    return precision_sum / relevant_seen if relevant_seen else 0.0
+
+
 def make_pdfs():
     pairs = []
     for name, pages in DOCS.items():
@@ -272,6 +285,7 @@ def main():
                 row["retrieval"][name] = {
                     "recall": sum(r is not None for r in ranks) / len(ranks),
                     "mrr": max((1 / r for r in ranks if r), default=0.0),
+                    "context_precision": context_precision(docs, item["gold"]),
                 }
         contexts = [pipeline.with_source(d) for d, _ in reranked_pairs]
         best_score = float(reranked_pairs[0][1]) if reranked_pairs else None
@@ -321,11 +335,12 @@ def main():
 
     labelled = [r for r in rows if r["gold"]]
     print(f"\nRetrieval, top {TOP}, {len(labelled)} questions ({args.split})")
-    print(f"{'method':<10}{'recall':>8}{'MRR':>8}")
+    print(f"{'method':<10}{'recall':>8}{'MRR':>8}{'ctx_prec':>10}")
     for name in METHODS:
         recall = sum(r["retrieval"][name]["recall"] for r in labelled) / len(labelled)
         mrr = sum(r["retrieval"][name]["mrr"] for r in labelled) / len(labelled)
-        print(f"{name:<10}{recall:>8.2f}{mrr:>8.2f}")
+        cp = sum(r["retrieval"][name]["context_precision"] for r in labelled) / len(labelled)
+        print(f"{name:<10}{recall:>8.2f}{mrr:>8.2f}{cp:>10.2f}")
 
     if not args.retrieval_only:
         print(f"\nAnswers ({model})")
