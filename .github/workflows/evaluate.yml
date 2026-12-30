@@ -44,11 +44,10 @@ jobs:
           pip install "ragas==0.3.9" "langchain-community==0.3.27" \
                       datasets langchain-groq langchain-huggingface \
                       sentence-transformers python-dotenv
-      - name: Run RAGAS on static examples
+      - name: Run RAGAS static judge check
         working-directory: backend
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          MODEL_NAME: ${{ secrets.MODEL_NAME }}
           EVAL_MODEL_NAME: ${{ secrets.EVAL_MODEL_NAME }}
           EMBED_MODEL: all-MiniLM-L6-v2
-        run: python evaluate.py
+        run: python evaluate.py --static-judge-check
