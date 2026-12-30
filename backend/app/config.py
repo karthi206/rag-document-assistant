@@ -59,9 +59,14 @@ K_RETRIEVE           = int(os.getenv("K_RETRIEVE",           "4"))
 K_RETRIEVE_CANDIDATES = int(os.getenv("K_RETRIEVE_CANDIDATES", "15"))
 
 # ─── Request limits ───────────────────────────────────────────
-MAX_UPLOAD_MB   = int(os.getenv("MAX_UPLOAD_MB",   "10"))    # per file
-MAX_FILES       = int(os.getenv("MAX_FILES",       "5"))     # per upload
-MAX_QUERY_CHARS = int(os.getenv("MAX_QUERY_CHARS", "2000"))
+MAX_UPLOAD_MB           = int(os.getenv("MAX_UPLOAD_MB",           "10"))     # per file
+MAX_FILES               = int(os.getenv("MAX_FILES",               "5"))      # per upload
+MAX_QUERY_CHARS         = int(os.getenv("MAX_QUERY_CHARS",         "2000"))
+MAX_HISTORY_MESSAGES    = int(os.getenv("MAX_HISTORY_MESSAGES",    "20"))     # entries in history
+MAX_HISTORY_MSG_CHARS   = int(os.getenv("MAX_HISTORY_MSG_CHARS",   "4000"))   # per message
+MAX_HISTORY_TOTAL_CHARS = int(os.getenv("MAX_HISTORY_TOTAL_CHARS", "20000"))  # combined history
+RATE_LIMIT_REQUESTS     = int(os.getenv("RATE_LIMIT_REQUESTS",     "20"))     # per window
+RATE_LIMIT_WINDOW_S     = int(os.getenv("RATE_LIMIT_WINDOW_S",     "60"))     # seconds
 
 # ─── CORS ─────────────────────────────────────────────────────
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")

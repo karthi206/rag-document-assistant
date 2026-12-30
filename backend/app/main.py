@@ -12,17 +12,31 @@ Endpoints:
 import os
 import tempfile
 import logging
+import math
+import threading
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import List
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import app.pipeline as pipeline
-from app.config import CORS_ORIGINS, MAX_FILES, MAX_QUERY_CHARS, MAX_UPLOAD_MB
+from app.config import (
+    CORS_ORIGINS,
+    MAX_FILES,
+    MAX_HISTORY_MESSAGES,
+    MAX_HISTORY_MSG_CHARS,
+    MAX_HISTORY_TOTAL_CHARS,
+    MAX_QUERY_CHARS,
+    MAX_UPLOAD_MB,
+    RATE_LIMIT_REQUESTS,
+    RATE_LIMIT_WINDOW_S,
+)
 
 # ─────────────────────────────────────────────────────────────────
 # Logging
@@ -63,11 +77,62 @@ app.add_middleware(
 )
 
 # ─────────────────────────────────────────────────────────────────
+# Simple in-memory rate limiter (localhost single-user defense)
+# ─────────────────────────────────────────────────────────────────
+_rate_lock = threading.Lock()
+_rate_buckets: dict[str, deque] = {}
+
+
+def reset_rate_limits() -> None:
+    with _rate_lock:
+        _rate_buckets.clear()
+
+
+def _check_rate_limit(http_request: Request) -> None:
+    limit = RATE_LIMIT_REQUESTS
+    window = RATE_LIMIT_WINDOW_S
+    if limit <= 0 or window <= 0:
+        return
+    key = http_request.client.host if http_request.client else "local"
+    now = time.monotonic()
+    cutoff = now - window
+    with _rate_lock:
+        bucket = _rate_buckets.setdefault(key, deque())
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            retry_after = max(1, math.ceil(bucket[0] + window - now))
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded ({limit} requests per {window}s). Please wait {retry_after}s.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        bucket.append(now)
+
+
+# ─────────────────────────────────────────────────────────────────
 # Schema models
 # ─────────────────────────────────────────────────────────────────
 class ChatRequest(BaseModel):
     query:   str = Field(max_length=MAX_QUERY_CHARS)
     history: List[List[str]] = []  # [["user", "..."], ["assistant", "..."]]
+
+    @field_validator("history")
+    @classmethod
+    def validate_history(cls, value: List[List[str]]) -> List[List[str]]:
+        if len(value) > MAX_HISTORY_MESSAGES:
+            raise ValueError(f"history cannot exceed {MAX_HISTORY_MESSAGES} messages.")
+        total_chars = 0
+        for entry in value:
+            if len(entry) != 2:
+                raise ValueError("each history entry must be [role, text].")
+            role, text = entry
+            if len(text) > MAX_HISTORY_MSG_CHARS:
+                raise ValueError(f"history message exceeds {MAX_HISTORY_MSG_CHARS} characters.")
+            total_chars += len(role) + len(text)
+        if total_chars > MAX_HISTORY_TOTAL_CHARS:
+            raise ValueError(f"total history exceeds {MAX_HISTORY_TOTAL_CHARS} characters.")
+        return value
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -98,11 +163,12 @@ def clear_documents():
 
 
 @app.post("/api/upload")
-async def upload_documents(files: List[UploadFile] = File(...)):
+async def upload_documents(http_request: Request, files: List[UploadFile] = File(...)):
     """
     Accept one or more PDF uploads, ingest them into the RAG pipeline,
     and return a summary of the operation.
     """
+    _check_rate_limit(http_request)
     if not files:
         raise HTTPException(status_code=400, detail="No files provided.")
     if len(files) > MAX_FILES:
@@ -151,12 +217,13 @@ async def upload_documents(files: List[UploadFile] = File(...)):
 
 
 @app.post("/api/chat")
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, http_request: Request):
     """
     Accepts a query and conversation history, runs the full RAG pipeline,
     and streams the LLM answer back as plain text chunks.
     Sources are appended as a special marker at the end of the stream.
     """
+    _check_rate_limit(http_request)
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
 

@@ -1076,8 +1076,8 @@ async function sendMessage() {
   addMessage('user', q);
   const typingEl = addTyping();
   
-  // Clone history for the request before updating local history
-  const historyForRequest = JSON.parse(JSON.stringify(chatHistory));
+  // Send only the recent 5 turns (10 messages) before updating local history
+  const historyForRequest = JSON.parse(JSON.stringify(chatHistory.slice(-10)));
 
   try {
     const r = await fetch(API_BASE + '/chat', {
